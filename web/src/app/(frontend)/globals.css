@@ -17,6 +17,9 @@ html,
 body {
   background: #fbfdfb;
   color: var(--km-ink);
+  /* Hiçbir bileşen sayfayı yana kaydıramasın */
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 a {
@@ -320,8 +323,14 @@ a {
 /* ===== Getir / Trendyol tarzı vitrin ===== */
 .km-hero-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding-top: 16px;
+}
+/* Izgara hücreleri içerik (karusel) kadar genişlemesin */
+.km-hero-grid > *,
+.km-hero-side > * {
+  min-width: 0;
 }
 @media (min-width: 62em) {
   .km-hero-grid {
@@ -334,12 +343,15 @@ a {
 }
 @media (max-width: 62em) {
   .km-hero-side {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 @media (max-width: 36em) {
   .km-hero-side {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .km-hero-slide.km-hero-compact {
+    min-height: 150px;
   }
 }
 .km-hero-slide.km-hero-compact {
@@ -449,4 +461,15 @@ a {
   top: auto;
   bottom: 8px;
   left: 8px;
+}
+
+/* Mobil: hero metni taşmasın */
+@media (max-width: 48em) {
+  .km-hero-slide h1 {
+    font-size: 28px !important;
+    overflow-wrap: anywhere;
+  }
+  .km-perk {
+    flex: 0 0 auto;
+  }
 }

@@ -19,6 +19,46 @@ export function CartView({ banner, freeThreshold }: { banner: BannerData | null;
   const { items, increment, remove, couponCode, setCoupon, forceCar, setForceCar, clear } = useCart()
   const { quote, couponError, errors } = useQuote()
   const [couponInput, setCouponInput] = useState(couponCode)
+  const [couponMsg, setCouponMsg] = useState<string | null>(null)
+  const [checking, setChecking] = useState(false)
+
+  // Kupon sadece sunucu geçerli derse sepete kaydedilir; geçersiz kod sepette kalıp ödemeyi engellemez
+  const applyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase()
+    setCouponMsg(null)
+    if (!code) {
+      setCoupon('')
+      return
+    }
+    setChecking(true)
+    try {
+      const res = await fetch('/api/orders/quote', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })), couponCode: code, forceCar }),
+      })
+      const j = await res.json()
+      if (j.couponError) {
+        setCouponMsg(j.couponError)
+        setCoupon('')
+      } else {
+        setCoupon(code)
+      }
+    } catch {
+      setCouponMsg('Bağlantı hatası, tekrar deneyin')
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  // Daha önce kaydedilmiş ama artık geçersiz kupon varsa sessizce kaldır
+  useEffect(() => {
+    if (couponCode && couponError) {
+      setCouponMsg(couponError)
+      setCoupon('')
+    }
+  }, [couponCode, couponError, setCoupon])
 
   if (!mounted) return <Box h={400} />
 
@@ -126,12 +166,17 @@ export function CartView({ banner, freeThreshold }: { banner: BannerData | null;
               leftSection={<IconTicket size={16} />}
               style={{ flex: 1 }}
               size="sm"
-              error={couponCode && couponError ? couponError : undefined}
+              error={couponMsg ?? undefined}
             />
-            <Button size="sm" variant="light" onClick={() => setCoupon(couponInput.trim())}>
+            <Button size="sm" variant="light" loading={checking} onClick={applyCoupon}>
               Uygula
             </Button>
           </Group>
+          {couponCode && !couponError && quote.discountSource === 'coupon' && (
+            <Text fz="xs" c="green.8" fw={700}>
+              ✓ {couponCode} uygulandı
+            </Text>
+          )}
           {couponCode && !couponError && quote.discountSource !== 'coupon' && (
             <Text fz="xs" c="dimmed">
               Kupon geçerli, ancak sepetinize daha avantajlı bir indirim uygulandı.

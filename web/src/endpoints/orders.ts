@@ -213,7 +213,7 @@ export const checkoutEndpoint: Endpoint = {
 
     const phone = phoneDigits(body.phone)
     const { coupon, couponError, couponId } = await resolveCoupon(payload, body.couponCode, { userId: isCustomer(req) ? req.user!.id : undefined, phone })
-    if (couponError) return json({ error: couponError }, 400)
+    if (couponError) return json({ error: couponError, fieldErrors: { couponCode: couponError } }, 400)
 
     const quote = computeQuote(lines, toPricingSettings(settings), { coupon, userDiscountPercent: userDiscount(req), forceCar: body.forceCar })
     if (quote.belowMinimum) return json({ error: `Minimum sipariş tutarı ${quote.minOrderAmount} ₺` }, 400)

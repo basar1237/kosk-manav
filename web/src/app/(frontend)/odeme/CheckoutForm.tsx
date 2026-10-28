@@ -65,8 +65,8 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
   const router = useRouter()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
-  const { items, couponCode, forceCar, clear } = useCart()
-  const { quote } = useQuote()
+  const { items, couponCode, forceCar, clear, setCoupon } = useCart()
+  const { quote, couponError } = useQuote()
   const { customer } = useAuth()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -94,7 +94,7 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
       contractAccepted: false,
     },
     validate: {
-      customerName: (v) => (v.trim().length < 3 ? 'Ad soyad girin' : null),
+      customerName: (v) => (v.trim().length < 2 ? 'Ad soyad girin' : null),
       phone: (v) => (v.replace(/\D/g, '').replace(/^90/, '').replace(/^0/, '').length !== 10 ? 'Geçerli cep telefonu girin' : null),
       neighborhood: (v) => (!v ? 'Mahalle seçin' : null),
       address: (v) => (v.trim().length < 10 ? 'Açık adresi detaylı yazın (sokak, no, daire)' : null),
@@ -114,6 +114,15 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
     void loadSlots()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Sepetten geçersiz bir kupon kalmışsa siparişi engellemesin: kaldır ve bilgi ver
+  const [couponNote, setCouponNote] = useState<string | null>(null)
+  useEffect(() => {
+    if (couponCode && couponError) {
+      setCouponNote(`${couponCode} kuponu kaldırıldı: ${couponError}`)
+      setCoupon('')
+    }
+  }, [couponCode, couponError, setCoupon])
 
   // Üye ise bilgileri doldur
   useEffect(() => {
@@ -158,6 +167,7 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
   const submit = form.onSubmit(async (values) => {
     setSubmitting(true)
     setError(null)
+    form.clearErrors()
     const scheduled = values.deliveryType === 'scheduled'
     try {
       const res = await fetch('/api/orders/checkout', {
@@ -179,6 +189,12 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
       })
       const j = await res.json()
       if (!res.ok) {
+        if (j.fieldErrors?.couponCode) {
+          // Kupon artık geçersiz → kaldır, kullanıcı yeni tutarla tekrar onaylasın
+          setCoupon('')
+          setError(`${j.fieldErrors.couponCode} — kupon kaldırıldı, yeni tutarı kontrol edip tekrar onaylayın.`)
+          return
+        }
         if (j.fieldErrors) form.setErrors(j.fieldErrors)
         if (j.fieldErrors?.deliveryType) void loadSlots()
         setError(j.error ?? 'Sipariş oluşturulamadı')
@@ -411,6 +427,11 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
             <Text fz="sm" c="dimmed">
               {items.length} çeşit ürün
             </Text>
+            {couponNote && !error && (
+              <Alert color="orange" variant="light" p="xs">
+                {couponNote}
+              </Alert>
+            )}
             {error && (
               <Alert color="red" variant="light" p="xs">
                 {error}
