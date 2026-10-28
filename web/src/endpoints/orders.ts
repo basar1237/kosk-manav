@@ -100,6 +100,10 @@ async function resolveCoupon(
   }
 }
 
+// Kupon geçerli ama sepet alt limitin altındaysa kullanıcıya açıkça söyle
+const couponMinError = (coupon: PricingCoupon | null, subtotal: number) =>
+  coupon?.minCartTotal && subtotal < coupon.minCartTotal ? `Bu kupon ${coupon.minCartTotal} ₺ ve üzeri sepette geçerli` : null
+
 const userDiscount = (req: PayloadRequest) => (isCustomer(req) ? Number((req.user as { discountPercent?: number }).discountPercent ?? 0) : 0)
 
 /** POST /api/orders/quote — sepet önizleme (web + mobil) */
@@ -112,7 +116,7 @@ export const quoteEndpoint: Endpoint = {
     const settings = await getSettings(req.payload)
     const { coupon, couponError } = await resolveCoupon(req.payload, body.couponCode, { userId: isCustomer(req) ? req.user!.id : undefined, phone: body.phone })
     const quote = computeQuote(lines, toPricingSettings(settings), { coupon, userDiscountPercent: userDiscount(req), forceCar: body.forceCar })
-    return json({ quote, errors, couponError: couponError ?? null, couponApplied: quote.discountSource === 'coupon' })
+    return json({ quote, errors, couponError: couponError ?? couponMinError(coupon, quote.subtotal), couponApplied: quote.discountSource === 'coupon' })
   },
 }
 
