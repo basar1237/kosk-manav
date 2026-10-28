@@ -375,6 +375,8 @@ export interface Media {
     license?: string | null;
     sourceUrl?: string | null;
   };
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -853,6 +855,8 @@ export interface MediaSelect<T extends boolean = true> {
         license?: T;
         sourceUrl?: T;
       };
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;

@@ -2,7 +2,7 @@
 
 import { ActionIcon, Badge, Box, Burger, Button, Divider, Drawer, Group, Stack, Text, TextInput, UnstyledButton } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconMapPin, IconPhone, IconSearch, IconShoppingBag, IconTruckDelivery, IconUser } from '@tabler/icons-react'
+import { IconMapPin, IconPhone, IconSearch, IconShoppingBag, IconUser } from '@tabler/icons-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -129,9 +129,6 @@ export function HeaderClient({ announcement, phone, categories }: Props) {
                 {l.label}
               </UnstyledButton>
             ))}
-            <Group gap={6} ml="auto" wrap="nowrap" c="forest.7" fz={13} fw={600} style={{ whiteSpace: 'nowrap' }}>
-              <IconTruckDelivery size={18} /> Osmaniye Merkez&apos;e teslimat
-            </Group>
           </Group>
         </div>
       </Box>

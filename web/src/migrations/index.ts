@@ -1,9 +1,15 @@
 import * as migration_20261028_080513_initial from './20261028_080513_initial';
+import * as migration_20261028_090038_blob_object_key from './20261028_090038_blob_object_key';
 
 export const migrations = [
   {
     up: migration_20261028_080513_initial.up,
     down: migration_20261028_080513_initial.down,
-    name: '20261028_080513_initial'
+    name: '20261028_080513_initial',
+  },
+  {
+    up: migration_20261028_090038_blob_object_key.up,
+    down: migration_20261028_090038_blob_object_key.down,
+    name: '20261028_090038_blob_object_key'
   },
 ];
