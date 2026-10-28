@@ -11,7 +11,7 @@ export default async function CartPage() {
   const [banners, settings] = await Promise.all([getBanners('cart'), getSiteSettings()])
   return (
     <>
-      <PageHeader title="🧺 Sepetim" crumbs={[{ label: 'Sepet' }]} />
+      <PageHeader image="mevsim" title="🧺 Sepetim" crumbs={[{ label: 'Sepet' }]} />
       <div className="km-container km-section">
         <CartView banner={banners[0] ? toBanner(banners[0]) : null} freeThreshold={settings.freeDeliveryThreshold ?? 750} />
       </div>

@@ -16,7 +16,7 @@ export default async function AccountPage() {
   const neighborhoods = settings.neighborhoods?.length ? settings.neighborhoods.map((n) => n.name) : DEFAULT_NEIGHBORHOODS
   return (
     <>
-      <PageHeader title="Hesabım" subtitle="Profilin, adreslerin ve siparişlerin tek yerde." crumbs={[{ label: 'Hesabım' }]} />
+      <PageHeader image="giris" title="Hesabım" subtitle="Profilin, adreslerin ve siparişlerin tek yerde." crumbs={[{ label: 'Hesabım' }]} />
       <div className="km-container">
         <section className="km-section">
           <AccountClient neighborhoods={neighborhoods} />

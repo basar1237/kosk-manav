@@ -25,7 +25,8 @@ export function CartView({ banner, freeThreshold }: { banner: BannerData | null;
   if (!items.length) {
     return (
       <Stack align="center" py={80} gap="md">
-        <Text fz={80}>🧺</Text>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/headers/giris.jpg" alt="" width={220} height={220} style={{ borderRadius: '50%', objectFit: 'cover' }} />
         <Title order={2} c="forest.8">
           Sepetin boş
         </Title>

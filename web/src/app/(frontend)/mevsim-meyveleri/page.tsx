@@ -20,7 +20,7 @@ export default async function SeasonalPage() {
 
   return (
     <>
-      <PageHeader title={`🍉 ${month} Ayının Mevsim Ürünleri`} subtitle="Mevsiminde yenen meyve hem daha lezzetli hem daha uygun. Kavun-karpuz yazın, narenciye kışın tezgâhta." crumbs={[{ label: 'Mevsim Meyveleri' }]} />
+      <PageHeader image="mevsim" title={`🍉 ${month} Ayının Mevsim Ürünleri`} subtitle="Mevsiminde yenen meyve hem daha lezzetli hem daha uygun. Kavun-karpuz yazın, narenciye kışın tezgâhta." crumbs={[{ label: 'Mevsim Meyveleri' }]} />
       <div className="km-container km-section">
         <ProductBrowser products={now.map(toCard)} />
 

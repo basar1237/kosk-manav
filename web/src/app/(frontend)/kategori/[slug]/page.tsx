@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import { BannerSlide } from '@/components/shop/HeroCarousel'
 import { ProductBrowser } from '@/components/shop/ProductBrowser'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { getBanners, getCategories, getProducts, toBanner, toCard } from '@/lib/data'
+import { getBanners, getCategories, getProducts, mediaUrl, toBanner, toCard } from '@/lib/data'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -25,6 +25,7 @@ export default async function CategoryPage({ params }: Props) {
   return (
     <>
       <PageHeader
+        image={mediaUrl(category.image, 'card') ?? 'urunler'}
         title={`${category.emoji ?? ''} ${category.name}`}
         subtitle={category.description ?? 'Günlük taze, Osmaniye Merkez’e kapına kadar.'}
         crumbs={[{ label: 'Ürünler', href: '/urunler' }, { label: category.name }]}

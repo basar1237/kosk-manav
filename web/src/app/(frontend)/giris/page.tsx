@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next } = await searchParams
   return (
     <>
-      <PageHeader title="Giriş Yap" crumbs={[{ label: 'Giriş' }]} />
+      <PageHeader image="giris" title="Giriş Yap" crumbs={[{ label: 'Giriş' }]} />
       <div className="km-container">
         <section className="km-section">
           <LoginForm next={safeNext(next)} />

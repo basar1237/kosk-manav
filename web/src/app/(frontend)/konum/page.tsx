@@ -49,7 +49,7 @@ export default async function LocationPage() {
 
   return (
     <>
-      <PageHeader title="Konum & Teslimat Bölgesi" subtitle="Osmaniye Merkez’deyiz; mahallene kadar geliyoruz." crumbs={[{ label: 'Konum' }]} />
+      <PageHeader image="iletisim" title="Konum & Teslimat Bölgesi" subtitle="Osmaniye Merkez’deyiz; mahallene kadar geliyoruz." crumbs={[{ label: 'Konum' }]} />
       <div className="km-container">
         <section className="km-section">
           <Grid gutter={{ base: 'md', md: 'xl' }}>

@@ -69,8 +69,9 @@ export default buildConfig({
   plugins: [
     vercelBlobStorage({
       enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
-      // Şema token olsa da olmasa da aynı kalsın (migration tutarlılığı)
-      alwaysInsertFields: true,
+      // Postgres (canlı + migration üretimi) şeması token olsa da olmasa da aynı kalsın.
+      // Lokal SQLite'ta kapalı: açıkken Blob devre dışıyken yerel dosya servisi 404 veriyor.
+      alwaysInsertFields: isPostgres,
       collections: { media: true },
       token: process.env.BLOB_READ_WRITE_TOKEN,
     }),

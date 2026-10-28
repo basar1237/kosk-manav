@@ -2,6 +2,7 @@ import { Anchor, Table, TableTbody, TableTd, TableTh, TableThead, TableTr, Text 
 import type { Metadata } from 'next'
 
 import { PageHeader } from '@/components/ui/PageHeader'
+import headerCredits from '@/data/header-credits.json'
 import { getPayloadClient } from '@/lib/data'
 
 export const metadata: Metadata = { title: 'Görsel Kaynakları' }
@@ -40,6 +41,17 @@ export default async function CreditsPage() {
                 </TableTd>
                 <TableTd>{m.credit?.author}</TableTd>
                 <TableTd>{m.credit?.license}</TableTd>
+              </TableTr>
+            ))}
+            {Object.values(headerCredits).map((h) => (
+              <TableTr key={h.source}>
+                <TableTd>
+                  <Anchor href={h.source} target="_blank" rel="noopener" fz="sm">
+                    {h.title}
+                  </Anchor>
+                </TableTd>
+                <TableTd>{h.author}</TableTd>
+                <TableTd>{h.license}</TableTd>
               </TableTr>
             ))}
           </TableTbody>

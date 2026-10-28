@@ -29,6 +29,11 @@ const HERO = [
   { key: 'banner-3', title: 'Kasa kasa, araçla kapına', subtitle: 'Esnafa toplu alım fiyatı', ctaLabel: 'Toplu Sipariş', link: '/toplu-siparis' },
 ]
 
+const MIDDLE = [
+  { key: 'banner-4', title: 'İlk siparişe %10 indirim', subtitle: 'Kod: HOSGELDIN', ctaLabel: 'Alışverişe Başla', link: '/urunler' },
+  { key: 'banner-5', title: 'Sepette %10’a varan indirim', subtitle: '1500₺ üzeri %5 • 3000₺ üzeri %10', ctaLabel: 'Kampanyalar', link: '/kampanyalar' },
+]
+
 async function run() {
   const payload = await getPayload({ config })
   const log = (m: string) => payload.logger.info(`[images] ${m}`)
@@ -65,6 +70,16 @@ async function run() {
         data: { image: id, title: h.title, subtitle: h.subtitle, ctaLabel: h.ctaLabel, link: h.link, bgColor: '#2f7d4c', textColor: '#ffffff' },
       })
       log(`banner: ${h.title}`)
+    }
+  }
+  const middle = await payload.find({ collection: 'banners', where: { placement: { equals: 'home_middle' } }, sort: 'sortOrder', limit: 2, depth: 0, overrideAccess: true })
+  for (const [i, b] of middle.docs.entries()) {
+    if (b.image || !MIDDLE[i]) continue
+    const { key, ...data } = MIDDLE[i]
+    const id = await upload(payload, key, data.title)
+    if (id) {
+      await payload.update({ collection: 'banners', id: b.id, data: { ...data, image: id } })
+      log(`banner: ${data.title}`)
     }
   }
   log('tamamlandı ✅')

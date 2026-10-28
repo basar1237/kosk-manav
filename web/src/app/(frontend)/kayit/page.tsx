@@ -13,7 +13,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const { next } = await searchParams
   return (
     <>
-      <PageHeader title="Üye Ol" subtitle="Bir dakikada hesabını oluştur, Osmaniye’nin manavı cebinde olsun." crumbs={[{ label: 'Üye Ol' }]} />
+      <PageHeader image="giris" title="Üye Ol" subtitle="Bir dakikada hesabını oluştur, Osmaniye’nin manavı cebinde olsun." crumbs={[{ label: 'Üye Ol' }]} />
       <div className="km-container">
         <section className="km-section">
           <RegisterForm next={safeNext(next)} />

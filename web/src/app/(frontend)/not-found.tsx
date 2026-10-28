@@ -9,9 +9,8 @@ export default function NotFound() {
   return (
     <div className="km-container">
       <Stack align="center" ta="center" gap="sm" py={{ base: 60, sm: 100 }}>
-        <Text fz={{ base: 80, sm: 110 }} lh={1}>
-          🥕🔍
-        </Text>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/headers/mevsim.jpg" alt="" width={220} height={220} style={{ borderRadius: '50%', objectFit: 'cover' }} />
         <Text fw={900} fz={{ base: 56, sm: 80 }} c="lime.6" lh={1}>
           404
         </Text>

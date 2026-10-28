@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Sipariş & Kurye Takip' }
 export default function TrackLandingPage() {
   return (
     <>
-      <PageHeader title="Sipariş Takip" crumbs={[{ label: 'Sipariş Takip' }]} />
+      <PageHeader image="kurye" title="Sipariş Takip" crumbs={[{ label: 'Sipariş Takip' }]} />
       <div className="km-container km-section">
         <Paper p="xl" withBorder maw={520} mx="auto">
           <Text fw={700} mb="sm">

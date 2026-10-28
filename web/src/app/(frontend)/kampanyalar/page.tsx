@@ -21,7 +21,7 @@ export default async function CampaignsPage() {
 
   return (
     <>
-      <PageHeader title="🏷️ Kampanyalar" subtitle="Kampanyalar birleşmez; sepetine en avantajlı olan otomatik uygulanır." crumbs={[{ label: 'Kampanyalar' }]} />
+      <PageHeader image="kampanya" title="🏷️ Kampanyalar" subtitle="Kampanyalar birleşmez; sepetine en avantajlı olan otomatik uygulanır." crumbs={[{ label: 'Kampanyalar' }]} />
       <div className="km-container km-section">
         <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
           <Paper p="lg" withBorder>

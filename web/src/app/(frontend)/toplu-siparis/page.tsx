@@ -30,7 +30,7 @@ export default async function BulkOrderPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader image="toplu"
         title="Toplu / Esnaf Siparişi"
         subtitle="İşletmeniz ya da kalabalık sofranız için kasa-çuval fiyatıyla teklif alın."
         crumbs={[{ label: 'Toplu Sipariş' }]}

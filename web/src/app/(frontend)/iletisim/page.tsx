@@ -32,7 +32,7 @@ export default async function ContactPage() {
 
   return (
     <>
-      <PageHeader title="İletişim" subtitle="Telefon, WhatsApp ya da form — size en kolay hangisiyse." crumbs={[{ label: 'İletişim' }]} />
+      <PageHeader image="iletisim" title="İletişim" subtitle="Telefon, WhatsApp ya da form — size en kolay hangisiyse." crumbs={[{ label: 'İletişim' }]} />
       <div className="km-container">
         <section className="km-section">
           <Grid gutter={{ base: 'md', md: 'xl' }}>

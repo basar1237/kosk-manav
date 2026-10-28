@@ -69,7 +69,8 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
   if (!items.length) {
     return (
       <Stack align="center" py={80}>
-        <Text fz={64}>🧺</Text>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/headers/giris.jpg" alt="" width={180} height={180} style={{ borderRadius: '50%', objectFit: 'cover' }} />
         <Title order={3}>Sepetin boş</Title>
         <LinkButton href="/urunler">Ürünlere göz at</LinkButton>
       </Stack>

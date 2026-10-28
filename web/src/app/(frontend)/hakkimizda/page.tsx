@@ -36,7 +36,7 @@ export default async function AboutPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader image="hakkimizda"
         title="Hakkımızda"
         subtitle="Mahallenin köşk manavı, artık bir tık uzağınızda."
         crumbs={[{ label: 'Hakkımızda' }]}
