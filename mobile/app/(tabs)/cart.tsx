@@ -89,7 +89,7 @@ export default function CartScreen() {
               onChangeText={setCouponInput}
               placeholder="Örn. HOSGELDIN"
               autoCapitalize="characters"
-              placeholderTextColor="#94a39b"
+              placeholderTextColor={colors.placeholder}
               style={styles.coupon}
             />
             {couponCode ? (

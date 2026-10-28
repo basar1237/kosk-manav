@@ -26,10 +26,12 @@ import {
   IconChevronRight,
   IconDiscount2,
   IconEdit,
+  IconHeart,
   IconLogout,
   IconMapPin,
   IconPackage,
   IconPlus,
+  IconRepeat,
   IconTrash,
   IconUser,
 } from '@tabler/icons-react'
@@ -38,8 +40,11 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 
 import { useAuth } from '@/components/auth/AuthProvider'
+import { cartItemFrom } from '@/components/shop/ProductCard'
+import { toCardClient } from '@/lib/productCards'
 import type { Customer, Order } from '@/payload-types'
 import { formatTL } from '@/shared/pricing'
+import { useCart } from '@/store/cart'
 
 import { StatusBadge } from './StatusBadge'
 
@@ -85,10 +90,10 @@ export function AccountClient({ neighborhoods }: { neighborhoods: string[] }) {
         <Stack gap="md">
           <ProfileCard customer={customer} onSaved={refresh} />
           {(customer.discountPercent ?? 0) > 0 && (
-            <Paper p="lg" style={{ background: 'linear-gradient(120deg, #f1f9f1, #f4fbe9)', borderColor: '#8fd14f' }} withBorder>
+            <Paper p="lg" style={{ background: 'linear-gradient(120deg, #edfaf0, #f4fbe9)', borderColor: '#8fd14f' }} withBorder>
               <Group wrap="nowrap" align="flex-start">
                 <ThemeIcon size={46} radius="md" color="lime">
-                  <IconDiscount2 size={26} color="#3f8a44" />
+                  <IconDiscount2 size={26} color="#1f7f39" />
                 </ThemeIcon>
                 <div>
                   <Text fw={900} fz="lg" c="forest.8">
@@ -101,6 +106,9 @@ export function AccountClient({ neighborhoods }: { neighborhoods: string[] }) {
               </Group>
             </Paper>
           )}
+          <Button component={Link} href="/favorilerim" variant="light" color="forest" leftSection={<IconHeart size={18} />}>
+            Favorilerim
+          </Button>
           <Button variant="light" color="red" leftSection={<IconLogout size={18} />} onClick={onLogout}>
             Çıkış Yap
           </Button>
@@ -121,7 +129,7 @@ function SectionTitle({ icon: Icon, title, right }: { icon: typeof IconUser; tit
     <Group justify="space-between" mb="md" wrap="nowrap">
       <Group gap="sm" wrap="nowrap">
         <ThemeIcon size={38} radius="md" color="lime" variant="light">
-          <Icon size={20} color="#57a85b" />
+          <Icon size={20} color="#269a45" />
         </ThemeIcon>
         <Title order={3} fz="lg" c="forest.8">
           {title}
@@ -310,6 +318,47 @@ function AddressesCard({ customer, neighborhoods, onSaved }: { customer: Custome
 function OrdersCard() {
   const [orders, setOrders] = useState<Order[] | null>(null)
   const [error, setError] = useState(false)
+  const [reordering, setReordering] = useState<Order['id'] | null>(null)
+  const addToCart = useCart((s) => s.add)
+  const router = useRouter()
+
+  // Siparişteki hâlâ satışta + stokta olan ürünleri aynı miktarla sepete ekler
+  const reorder = async (id: Order['id']) => {
+    setReordering(id)
+    try {
+      const res = await fetch(`/api/orders/${id}?depth=1`, { credentials: 'include' })
+      if (!res.ok) throw new Error()
+      const order = (await res.json()) as Order
+      const skipped: string[] = []
+      let added = 0
+      for (const it of order.items ?? []) {
+        const p = it.product
+        // Pasif ürünler müşteriye populate edilmez (sadece id gelir)
+        if (!p || typeof p !== 'object' || p.active === false || p.inStock === false) {
+          skipped.push(it.name)
+          continue
+        }
+        addToCart(cartItemFrom(toCardClient(p)), it.quantity)
+        added++
+      }
+      if (skipped.length) {
+        notifications.show({
+          color: 'yellow',
+          title: added ? 'Bazı ürünler eklenemedi' : 'Ürünler şu an satışta değil',
+          message: `${skipped.join(', ')} şu an mevcut değil.`,
+          autoClose: 6000,
+        })
+      }
+      if (added) {
+        notifications.show({ color: 'forest', message: `${added} ürün sepete eklendi`, autoClose: 1500 })
+        router.push('/sepet')
+      }
+    } catch {
+      notifications.show({ color: 'red', message: 'Sipariş yüklenemedi, lütfen tekrar deneyin.' })
+    } finally {
+      setReordering(null)
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -350,18 +399,9 @@ function OrdersCard() {
       ) : (
         <Stack gap="xs">
           {orders.map((o) => (
-            <Paper
-              key={o.id}
-              component={Link}
-              href={`/siparis-takip/${o.trackingCode}`}
-              p="md"
-              radius="md"
-              withBorder
-              className="km-card"
-              style={{ flexDirection: 'row', alignItems: 'center', height: 'auto' }}
-            >
-              <Group justify="space-between" wrap="nowrap" w="100%">
-                <div style={{ minWidth: 0 }}>
+            <Paper key={o.id} p="md" radius="md" withBorder className="km-card" style={{ flexDirection: 'row', alignItems: 'center', height: 'auto' }}>
+              <Group justify="space-between" wrap="nowrap" w="100%" gap="sm">
+                <Link href={`/siparis-takip/${o.trackingCode}`} style={{ minWidth: 0, flex: 1, color: 'inherit', textDecoration: 'none' }}>
                   <Group gap="xs">
                     <Text fw={800} c="forest.8">
                       #{o.orderNumber}
@@ -371,13 +411,27 @@ function OrdersCard() {
                   <Text fz="xs" c="dimmed" mt={2}>
                     {dateTR(o.createdAt)} • {o.items?.length ?? 0} ürün
                   </Text>
-                </div>
-                <Group gap={4} wrap="nowrap">
-                  <Text fw={900} c="forest.8">
-                    {formatTL(o.total)}
-                  </Text>
-                  <IconChevronRight size={18} color="#5c7066" />
-                </Group>
+                </Link>
+                <Stack gap={4} align="flex-end" style={{ flexShrink: 0 }}>
+                  <Link href={`/siparis-takip/${o.trackingCode}`} style={{ textDecoration: 'none' }}>
+                    <Group gap={2} wrap="nowrap">
+                      <Text fw={900} c="forest.8">
+                        {formatTL(o.total)}
+                      </Text>
+                      <IconChevronRight size={18} color="#5c7066" />
+                    </Group>
+                  </Link>
+                  <Button
+                    size="compact-xs"
+                    variant="light"
+                    color="forest"
+                    leftSection={<IconRepeat size={14} />}
+                    loading={reordering === o.id}
+                    onClick={() => reorder(o.id)}
+                  >
+                    Tekrar sipariş ver
+                  </Button>
+                </Stack>
               </Group>
             </Paper>
           ))}

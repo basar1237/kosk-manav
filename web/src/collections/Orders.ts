@@ -1,14 +1,27 @@
 import type { CollectionConfig, Where } from 'payload'
 
 import { adminOnly, isAdmin, isCourier, isCustomer } from '../access'
-import { checkoutEndpoint, courierUpdateEndpoint, quoteEndpoint, trackEndpoint } from '../endpoints/orders'
+import {
+  checkoutEndpoint,
+  courierAdjustEndpoint,
+  courierUpdateEndpoint,
+  quoteEndpoint,
+  rateEndpoint,
+  slotsEndpoint,
+  trackEndpoint,
+} from '../endpoints/orders'
+import { pickingEndpoint } from '../endpoints/picking'
 import { pickCourier } from '../lib/assignCourier'
-import { orderEmailHtml } from '../lib/orderEmail'
-import { notifyAdmin, notifyCustomer } from '../lib/notify'
-import { DELIVERY_VEHICLES, ORDER_STATUSES, PAYMENT_METHODS } from '../shared/constants'
-import { formatTL } from '../shared/pricing'
+import { orderEmailHtml, slotText } from '../lib/orderEmail'
+import { notifyAdmin, notifyCustomer, sendSms } from '../lib/notify'
+import { DELIVERY_TYPES, DELIVERY_VEHICLES, ISSUE_TYPES, ORDER_STATUSES, PAYMENT_METHODS, SUBSTITUTION_PREFS } from '../shared/constants'
+import { computeFinalTotal, formatTL } from '../shared/pricing'
 
 const opts = (rec: Record<string, string>) => Object.entries(rec).map(([value, label]) => ({ value, label }))
+
+const siteUrl = () => process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
+// SMS'te ₺ işareti GSM-TR karakter setinde yok → "123,50 TL"
+const smsTL = (n: number) => `${n.toFixed(2).replace('.', ',')} TL`
 
 export const Orders: CollectionConfig = {
   slug: 'orders',
@@ -18,6 +31,7 @@ export const Orders: CollectionConfig = {
     defaultColumns: ['orderNumber', 'customerName', 'neighborhood', 'total', 'paymentMethod', 'deliveryVehicle', 'status', 'createdAt'],
     group: 'Mağaza',
     listSearchableFields: ['orderNumber', 'customerName', 'phone'],
+    components: { beforeListTable: ['/components/admin/OpsLinks#OpsLinks'] },
   },
   defaultSort: '-createdAt',
   access: {
@@ -33,7 +47,7 @@ export const Orders: CollectionConfig = {
     update: adminOnly,
     delete: adminOnly,
   },
-  endpoints: [quoteEndpoint, checkoutEndpoint, trackEndpoint, courierUpdateEndpoint],
+  endpoints: [quoteEndpoint, checkoutEndpoint, slotsEndpoint, pickingEndpoint, trackEndpoint, courierUpdateEndpoint, courierAdjustEndpoint, rateEndpoint],
   hooks: {
     beforeChange: [
       // Otomatik kurye ataması (Site Ayarları > Teslimat'tan kapatılabilir)
@@ -57,6 +71,15 @@ export const Orders: CollectionConfig = {
         // Kurye atanınca sipariş otomatik "yolda" değil; kurye uygulamadan başlatır.
         return data
       },
+      // Kesin tutar: kapıda düzenlenen miktarlar (deliveredQty) ve çıkarılan kalemlere göre her kayıtta yeniden hesaplanır
+      ({ data, originalDoc }) => {
+        const items = (data.items ?? originalDoc?.items ?? []) as { quantity: number; unitPrice: number; deliveredQty?: number | null; removed?: boolean | null }[]
+        if (!items.length) return data
+        const discount = Number(data.discount ?? originalDoc?.discount ?? 0)
+        const deliveryFee = Number(data.deliveryFee ?? originalDoc?.deliveryFee ?? 0)
+        data.finalTotal = computeFinalTotal(items, discount, deliveryFee).total
+        return data
+      },
     ],
     afterChange: [
       async ({ doc, previousDoc, operation, req }) => {
@@ -71,8 +94,11 @@ export const Orders: CollectionConfig = {
               `Telefon: ${doc.phone}`,
               `Adres: ${doc.neighborhood} Mah. ${doc.address}`,
               doc.directions ? `Tarif: ${doc.directions}` : '',
-              `Ödeme: ${PAYMENT_METHODS[doc.paymentMethod as keyof typeof PAYMENT_METHODS]}`,
-              `Teslimat: ${DELIVERY_VEHICLES[doc.deliveryVehicle as keyof typeof DELIVERY_VEHICLES]} (${doc.totalWeightKg} kg)`,
+              doc.lat != null && doc.lng != null ? `Konum: https://www.google.com/maps/search/?api=1&query=${doc.lat},${doc.lng}` : '',
+              `Ödeme: ${PAYMENT_METHODS[doc.paymentMethod as keyof typeof PAYMENT_METHODS]}${doc.paymentMethod === 'cash' && doc.cashChangeFor ? ` (${formatTL(doc.cashChangeFor)} üstü getirilecek)` : ''}`,
+              `Teslimat: ${DELIVERY_VEHICLES[doc.deliveryVehicle as keyof typeof DELIVERY_VEHICLES]} (${doc.totalWeightKg} kg) • ${slotText(doc)}`,
+              `Ürün yoksa: ${SUBSTITUTION_PREFS[doc.substitutionPref as keyof typeof SUBSTITUTION_PREFS] ?? 'Beni ara'}`,
+              [doc.contactless ? '🤲 Temassız teslimat' : '', doc.dontRingBell ? '🔕 Zili çalmayın' : ''].filter(Boolean).join(' • '),
               doc.note ? `Not: ${doc.note}` : '',
               req.context.assignedCourier
                 ? `Kurye: ${req.context.assignedCourier} — otomatik atandı`
@@ -88,11 +114,21 @@ export const Orders: CollectionConfig = {
             html: orderEmailHtml(doc, 'admin'),
           })
           await notifyCustomer(payload, doc.email, `Siparişiniz alındı — ${doc.orderNumber}`, orderEmailHtml(doc, 'customer'))
+          await sendSms(
+            doc.phone,
+            `Köşk Manav: Siparişiniz alındı (${doc.orderNumber}). Tutar ~${smsTL(doc.total)}, ödeme kapıda. Takip: ${siteUrl()}/siparis-takip/${doc.trackingCode}`,
+          )
           return
         }
         if (previousDoc && previousDoc.status !== doc.status) {
           const label = ORDER_STATUSES[doc.status as keyof typeof ORDER_STATUSES]
           await notifyCustomer(payload, doc.email, `Siparişiniz: ${label} — ${doc.orderNumber}`, orderEmailHtml(doc, 'status'))
+          const trackUrl = `${siteUrl()}/siparis-takip/${doc.trackingCode}`
+          if (doc.status === 'on_the_way') {
+            await sendSms(doc.phone, `Köşk Manav: Siparişiniz yola çıktı, birazdan kapınızda. Kuryeyi izleyin: ${trackUrl}`)
+          } else if (doc.status === 'delivered') {
+            await sendSms(doc.phone, `Köşk Manav: Siparişiniz teslim edildi (${smsTL(doc.finalTotal ?? doc.total)}). Afiyet olsun! Bizi değerlendirin: ${trackUrl}`)
+          }
           if (doc.status === 'cancelled' || doc.status === 'delivered') {
             await notifyAdmin(payload, { subject: `Sipariş ${doc.orderNumber}: ${label}`, lines: [`${doc.customerName} • ${formatTL(doc.total)}`] })
           }
@@ -132,6 +168,14 @@ export const Orders: CollectionConfig = {
       defaultValue: 'motor',
       admin: { position: 'sidebar' },
     },
+    {
+      name: 'substitutionPref',
+      label: 'Ürün yoksa',
+      type: 'select',
+      defaultValue: 'call',
+      options: opts(SUBSTITUTION_PREFS),
+      admin: { position: 'sidebar' },
+    },
     { name: 'customer', label: 'Üye müşteri', type: 'relationship', relationTo: 'customers', admin: { position: 'sidebar' } },
     {
       type: 'collapsible',
@@ -149,6 +193,39 @@ export const Orders: CollectionConfig = {
         { name: 'address', label: 'Açık adres', type: 'textarea', required: true },
         { name: 'directions', label: 'Adres tarifi', type: 'text' },
         { name: 'note', label: 'Sipariş notu', type: 'textarea' },
+        {
+          type: 'row',
+          fields: [
+            { name: 'lat', label: 'Enlem (harita)', type: 'number' },
+            { name: 'lng', label: 'Boylam (harita)', type: 'number' },
+          ],
+        },
+      ],
+    },
+    {
+      type: 'collapsible',
+      label: 'Teslimat tercihleri',
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'deliveryType', label: 'Teslimat zamanı', type: 'select', defaultValue: 'now', options: opts(DELIVERY_TYPES) },
+            {
+              name: 'slotDate',
+              label: 'Randevu günü',
+              type: 'date',
+              admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'dd.MM.yyyy' }, condition: (data) => data?.deliveryType === 'scheduled' },
+            },
+            { name: 'slotLabel', label: 'Saat aralığı', type: 'text', admin: { condition: (data) => data?.deliveryType === 'scheduled' } },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            { name: 'contactless', label: 'Temassız teslimat', type: 'checkbox', defaultValue: false },
+            { name: 'dontRingBell', label: 'Zili çalmayın', type: 'checkbox', defaultValue: false },
+          ],
+        },
       ],
     },
     {
@@ -175,6 +252,14 @@ export const Orders: CollectionConfig = {
             { name: 'bulkApplied', label: 'Toplu fiyat', type: 'checkbox' },
           ],
         },
+        {
+          type: 'row',
+          fields: [
+            { name: 'isWeighed', label: 'Tartılı', type: 'checkbox' },
+            { name: 'deliveredQty', label: 'Kapıda teslim edilen miktar', type: 'number', min: 0, admin: { description: 'Boşsa sipariş miktarı geçerli' } },
+            { name: 'removed', label: 'Almadı / Yok', type: 'checkbox' },
+          ],
+        },
       ],
     },
     {
@@ -187,7 +272,13 @@ export const Orders: CollectionConfig = {
             { name: 'subtotal', label: 'Ara toplam', type: 'number', required: true },
             { name: 'discount', label: 'İndirim', type: 'number', defaultValue: 0 },
             { name: 'deliveryFee', label: 'Teslimat', type: 'number', defaultValue: 0 },
-            { name: 'total', label: 'Toplam', type: 'number', required: true },
+            { name: 'total', label: 'Toplam (tahmini)', type: 'number', required: true },
+            {
+              name: 'finalTotal',
+              label: 'Kesin tutar (kapıda)',
+              type: 'number',
+              admin: { readOnly: true, description: 'Kapıda düzenlenen miktarlara göre otomatik hesaplanır' },
+            },
           ],
         },
         {
@@ -205,6 +296,13 @@ export const Orders: CollectionConfig = {
           required: true,
           defaultValue: 'cash',
           options: opts(PAYMENT_METHODS),
+        },
+        {
+          name: 'cashChangeFor',
+          label: 'Para üstü — kaç TL getirilecek',
+          type: 'number',
+          min: 0,
+          admin: { condition: (data) => data?.paymentMethod === 'cash' },
         },
         {
           name: 'source',
@@ -228,6 +326,29 @@ export const Orders: CollectionConfig = {
         { name: 'status', type: 'select', options: opts(ORDER_STATUSES) },
         { name: 'at', type: 'date', admin: { date: { pickerAppearance: 'dayAndTime' } } },
       ],
+    },
+    {
+      type: 'collapsible',
+      label: 'Değerlendirme',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'rating', label: 'Puan (1-5)', type: 'number', min: 1, max: 5 },
+            { name: 'issueType', label: 'Sorun', type: 'select', options: opts(ISSUE_TYPES) },
+            { name: 'ratedAt', label: 'Değerlendirme zamanı', type: 'date', admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } } },
+          ],
+        },
+        { name: 'ratingComment', label: 'Yorum', type: 'textarea' },
+        { name: 'issueNote', label: 'Sorun açıklaması', type: 'textarea' },
+      ],
+    },
+    {
+      name: 'contractAcceptedAt',
+      label: 'Sözleşme onayı',
+      type: 'date',
+      admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } },
     },
     { name: 'deliveredAt', label: 'Teslim zamanı', type: 'date', admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
   ],

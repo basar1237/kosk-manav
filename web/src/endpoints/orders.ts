@@ -1,9 +1,21 @@
 import type { Endpoint, Payload, PayloadRequest, Where } from 'payload'
 
 import { isAdmin, isCourier, isCustomer } from '../access'
-import { getSettings, toPricingSettings } from '../lib/settings'
-import { ORDER_FLOW, PAYMENT_METHODS, type OrderStatus, type Unit } from '../shared/constants'
-import { computeQuote, type PricingCoupon, type PricingLine } from '../shared/pricing'
+import { notifyAdmin } from '../lib/notify'
+import { getSettings, toPricingSettings, toScheduleSettings } from '../lib/settings'
+import {
+  ISSUE_TYPES,
+  ORDER_FLOW,
+  PAYMENT_METHODS,
+  SUBSTITUTION_PREFS,
+  type DeliveryType,
+  type IssueType,
+  type OrderStatus,
+  type SubstitutionPref,
+  type Unit,
+} from '../shared/constants'
+import { computeFinalTotal, computeQuote, isWeighedLine, round2, type PricingCoupon, type PricingLine } from '../shared/pricing'
+import { addDaysYmd, availableSlots, isOpenNow, slotKey, turkeyParts, validateSlot } from '../shared/schedule'
 
 type CartItemInput = { productId: string | number; quantity: number }
 
@@ -49,6 +61,8 @@ async function buildLines(payload: Payload, items: CartItemInput[]) {
       quantity: Math.round(Number(item.quantity) * 100) / 100,
       weightPerUnitKg: p.weightPerUnitKg,
       bulkTiers: (p.bulkTiers ?? []).map((t) => ({ minQty: t.minQty, unitPrice: t.unitPrice })),
+      isWeighed: isWeighedLine({ unit: p.unit, isWeighed: p.isWeighed }),
+      approxNote: p.approxNote ?? null,
     })
   }
   return { lines, errors }
@@ -102,6 +116,49 @@ export const quoteEndpoint: Endpoint = {
   },
 }
 
+// Bugün + yarın için randevu doluluğu (iptal edilenler sayılmaz). Anahtar: slotKey(tarih, etiket)
+async function takenSlotCounts(payload: Payload, now = new Date()) {
+  const today = turkeyParts(now).ymd
+  const tomorrow = addDaysYmd(today, 1)
+  const { docs } = await payload.find({
+    collection: 'orders',
+    where: {
+      deliveryType: { equals: 'scheduled' },
+      status: { not_equals: 'cancelled' },
+      slotDate: { greater_than_equal: `${today}T00:00:00.000Z`, less_than_equal: `${tomorrow}T23:59:59.999Z` },
+    },
+    select: { slotDate: true, slotLabel: true },
+    limit: 1000,
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  })
+  const counts: Record<string, number> = {}
+  for (const o of docs) {
+    if (!o.slotDate || !o.slotLabel) continue
+    const k = slotKey(o.slotDate.slice(0, 10), o.slotLabel)
+    counts[k] = (counts[k] ?? 0) + 1
+  }
+  return counts
+}
+
+/** GET /api/orders/slots — şu an açık mıyız + bugün/yarın randevu aralıkları */
+export const slotsEndpoint: Endpoint = {
+  path: '/slots',
+  method: 'get',
+  handler: async (req) => {
+    const settings = await getSettings(req.payload)
+    const schedule = toScheduleSettings(settings)
+    const now = new Date()
+    const taken = await takenSlotCounts(req.payload, now)
+    return json({
+      openNow: isOpenNow(schedule.openingHours, now),
+      etaMinutes: settings.avgDeliveryMinutes ?? 40,
+      slots: availableSlots(schedule, now, taken),
+    })
+  },
+}
+
 const TRACK_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const randomCode = (n: number) => Array.from({ length: n }, () => TRACK_ALPHABET[Math.floor(Math.random() * TRACK_ALPHABET.length)]).join('')
 
@@ -123,6 +180,16 @@ export const checkoutEndpoint: Endpoint = {
       note?: string
       paymentMethod: keyof typeof PAYMENT_METHODS
       source?: 'web' | 'app'
+      substitutionPref?: SubstitutionPref
+      deliveryType?: DeliveryType
+      slotDate?: string
+      slotLabel?: string
+      lat?: number | null
+      lng?: number | null
+      cashChangeFor?: number | null
+      contactless?: boolean
+      dontRingBell?: boolean
+      contractAccepted?: boolean
     }>(req)
     const { payload } = req
 
@@ -138,6 +205,7 @@ export const checkoutEndpoint: Endpoint = {
     if (!body.paymentMethod || !(body.paymentMethod in PAYMENT_METHODS)) fieldErrors.paymentMethod = 'Ödeme yöntemi seçin'
     const allowed = (settings.neighborhoods ?? []).map((n) => n.name)
     if (allowed.length && body.neighborhood && !allowed.includes(body.neighborhood)) fieldErrors.neighborhood = 'Bu mahalleye henüz teslimat yapmıyoruz'
+    if (body.contractAccepted !== true) fieldErrors.contractAccepted = 'Devam etmek için sözleşmeyi onaylayın'
     if (Object.keys(fieldErrors).length) return json({ error: 'Lütfen bilgileri kontrol edin', fieldErrors }, 400)
 
     const { lines, errors } = await buildLines(payload, body.items)
@@ -150,8 +218,30 @@ export const checkoutEndpoint: Endpoint = {
     const quote = computeQuote(lines, toPricingSettings(settings), { coupon, userDiscountPercent: userDiscount(req), forceCar: body.forceCar })
     if (quote.belowMinimum) return json({ error: `Minimum sipariş tutarı ${quote.minOrderAmount} ₺` }, 400)
 
+    // Teslimat zamanı (Türkiye saatiyle). Araçla teslimat her zaman randevuludur.
     const now = new Date()
-    const ymd = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
+    const schedule = toScheduleSettings(settings)
+    const deliveryType: DeliveryType = body.deliveryType === 'scheduled' ? 'scheduled' : 'now'
+    if (deliveryType === 'now') {
+      if (quote.vehicle === 'car') return json({ error: 'Araçla teslimat için bir teslimat saati seçin', fieldErrors: { deliveryType: 'Teslimat saati seçin' } }, 400)
+      if (!isOpenNow(schedule.openingHours, now)) return json({ error: 'Şu an kapalıyız, lütfen randevulu teslimat seçin', fieldErrors: { deliveryType: 'Şu an kapalıyız' } }, 400)
+    } else {
+      const slotError = validateSlot(schedule, now, await takenSlotCounts(payload, now), body.slotDate, body.slotLabel)
+      if (slotError) return json({ error: slotError, fieldErrors: { deliveryType: slotError } }, 400)
+    }
+
+    // Harita konumu opsiyonel; Türkiye sınırları dışındaysa yok sayılır
+    const lat = Number(body.lat)
+    const lng = Number(body.lng)
+    const hasPin = body.lat != null && body.lng != null && lat >= 35 && lat <= 43 && lng >= 25 && lng <= 45
+
+    const cashChangeFor = body.paymentMethod === 'cash' && Number(body.cashChangeFor) > 0 ? round2(Number(body.cashChangeFor)) : undefined
+    if (cashChangeFor && cashChangeFor < quote.total) {
+      return json({ error: 'Para üstü tutarı sipariş toplamından az olamaz', fieldErrors: { cashChangeFor: 'Sipariş toplamından az olamaz' } }, 400)
+    }
+
+    // Sipariş no Türkiye tarihiyle
+    const ymd = turkeyParts(now).ymd.slice(2).replace(/-/g, '')
     const order = await payload.create({
       collection: 'orders',
       overrideAccess: true,
@@ -175,6 +265,7 @@ export const checkoutEndpoint: Endpoint = {
           unitPrice: l.effectiveUnitPrice,
           lineTotal: l.lineTotal,
           bulkApplied: l.bulkApplied,
+          isWeighed: isWeighedLine(l),
         })),
         subtotal: quote.subtotal,
         discount: quote.discount,
@@ -185,7 +276,18 @@ export const checkoutEndpoint: Endpoint = {
         totalWeightKg: quote.totalWeightKg,
         deliveryVehicle: quote.vehicle,
         paymentMethod: body.paymentMethod,
+        cashChangeFor,
         source: body.source === 'app' ? 'app' : 'web',
+        substitutionPref: body.substitutionPref && body.substitutionPref in SUBSTITUTION_PREFS ? body.substitutionPref : 'call',
+        deliveryType,
+        // Gün öğlen UTC olarak saklanır → hangi saat diliminde gösterilirse gösterilsin aynı gün kalır
+        slotDate: deliveryType === 'scheduled' ? `${body.slotDate}T12:00:00.000Z` : undefined,
+        slotLabel: deliveryType === 'scheduled' ? body.slotLabel : undefined,
+        lat: hasPin ? lat : undefined,
+        lng: hasPin ? lng : undefined,
+        contactless: Boolean(body.contactless),
+        dontRingBell: Boolean(body.dontRingBell),
+        contractAcceptedAt: now.toISOString(),
       },
     })
 
@@ -224,8 +326,15 @@ export const trackEndpoint: Endpoint = {
       deliveryVehicle: o.deliveryVehicle,
       neighborhood: o.neighborhood,
       total: o.total,
+      finalTotal: o.finalTotal ?? null,
+      hasWeighed: (o.items ?? []).some((i) => i.isWeighed),
       paymentMethod: o.paymentMethod,
       itemCount: o.items?.length ?? 0,
+      deliveryType: o.deliveryType ?? 'now',
+      slotDate: o.slotDate ? o.slotDate.slice(0, 10) : null,
+      slotLabel: o.slotLabel ?? null,
+      rated: Boolean(o.ratedAt),
+      rating: o.rating ?? null,
       createdAt: o.createdAt,
       deliveredAt: o.deliveredAt,
       estimatedMinutes: settings.avgDeliveryMinutes ?? 40,
@@ -258,5 +367,83 @@ export const courierUpdateEndpoint: Endpoint = {
     if (!isAdmin(req) && String(order.courier) !== String(req.user!.id)) return json({ error: 'Bu sipariş size atanmamış' }, 403)
     const updated = await req.payload.update({ collection: 'orders', id: order.id, data: { status: body.status }, overrideAccess: true })
     return json({ ok: true, status: updated.status })
+  },
+}
+
+type AdjustItem = { id: string; deliveredQty?: number | null; removed?: boolean }
+
+/** POST /api/orders/courier-adjust — kapıda gerçek miktar / "almadı" düzeltmesi; kesin tutarı döner */
+export const courierAdjustEndpoint: Endpoint = {
+  path: '/courier-adjust',
+  method: 'post',
+  handler: async (req) => {
+    if (!isCourier(req) && !isAdmin(req)) return json({ error: 'Yetkisiz' }, 401)
+    const body = await readBody<{ orderId: string | number; items: AdjustItem[] }>(req)
+    const order = await req.payload.findByID({ collection: 'orders', id: body.orderId, depth: 0, overrideAccess: true }).catch(() => null)
+    if (!order) return json({ error: 'Sipariş bulunamadı' }, 404)
+    if (!isAdmin(req)) {
+      if (String(order.courier) !== String(req.user!.id)) return json({ error: 'Bu sipariş size atanmamış' }, 403)
+      if (order.status === 'delivered' || order.status === 'cancelled') return json({ error: 'Bu sipariş kapanmış, düzenlenemez' }, 400)
+    }
+    const changes = new Map((Array.isArray(body.items) ? body.items : []).map((i) => [String(i.id), i]))
+    const items = (order.items ?? []).map((line) => {
+      const c = changes.get(String(line.id))
+      if (!c) return line
+      const qty = c.deliveredQty == null || String(c.deliveredQty).trim() === '' ? null : Number(c.deliveredQty)
+      // Makul sınır: negatif olamaz, sipariş miktarının 3 katını aşamaz. lineTotal sipariş anındaki tutar olarak kalır.
+      const deliveredQty = qty != null && Number.isFinite(qty) && qty >= 0 && qty <= line.quantity * 3 ? Math.round(qty * 1000) / 1000 : null
+      return { ...line, deliveredQty, removed: Boolean(c.removed) }
+    })
+    const updated = await req.payload.update({ collection: 'orders', id: order.id, data: { items }, overrideAccess: true })
+    const finalTotal = updated.finalTotal ?? computeFinalTotal(items, updated.discount ?? 0, updated.deliveryFee ?? 0).total
+    return json({ ok: true, finalTotal, items: updated.items })
+  },
+}
+
+/** POST /api/orders/rate — teslim sonrası puan + sorun bildirimi (telefonun son 4 hanesiyle doğrulanır, bir kez) */
+export const rateEndpoint: Endpoint = {
+  path: '/rate',
+  method: 'post',
+  handler: async (req) => {
+    const body = await readBody<{ trackingCode: string; phoneLast4: string; rating: number; comment?: string; issueType?: IssueType; issueNote?: string }>(req)
+    const code = String(body.trackingCode ?? '').toUpperCase().trim()
+    const rating = Math.round(Number(body.rating))
+    if (!code || !(rating >= 1 && rating <= 5)) return json({ error: 'Lütfen 1-5 arası puan verin' }, 400)
+    const { docs } = await req.payload.find({
+      collection: 'orders',
+      where: { or: [{ trackingCode: { equals: code } }, { orderNumber: { equals: code } }] },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const o = docs[0]
+    // Sipariş yok / telefon tutmuyor → aynı yanıt (kod tahminini zorlaştırır)
+    const last4 = String(body.phoneLast4 ?? '').replace(/\D/g, '')
+    if (!o || last4.length !== 4 || !phoneDigits(o.phone).endsWith(last4)) return json({ error: 'Telefon numarasının son 4 hanesi eşleşmedi' }, 403)
+    if (o.status !== 'delivered') return json({ error: 'Değerlendirme teslimattan sonra yapılabilir' }, 400)
+    if (o.ratedAt) return json({ error: 'Bu sipariş zaten değerlendirildi' }, 409)
+
+    const issueType = body.issueType && body.issueType in ISSUE_TYPES ? body.issueType : undefined
+    const comment = body.comment?.trim().slice(0, 1000) || undefined
+    const issueNote = body.issueNote?.trim().slice(0, 1000) || undefined
+    await req.payload.update({
+      collection: 'orders',
+      id: o.id,
+      data: { rating, ratingComment: comment, issueType, issueNote, ratedAt: new Date().toISOString() },
+      overrideAccess: true,
+    })
+    if (rating <= 2 || issueType) {
+      await notifyAdmin(req.payload, {
+        subject: `⚠️ Düşük puan / sorun — ${o.orderNumber} (${rating}/5)`,
+        lines: [
+          `Müşteri: ${o.customerName} • ${o.phone}`,
+          `Puan: ${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}`,
+          comment ? `Yorum: ${comment}` : '',
+          issueType ? `Sorun: ${ISSUE_TYPES[issueType]}` : '',
+          issueNote ? `Açıklama: ${issueNote}` : '',
+        ].filter(Boolean),
+      })
+    }
+    return json({ ok: true })
   },
 }

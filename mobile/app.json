@@ -15,7 +15,7 @@
     "android": {
       "package": "com.koskmanav.app",
       "adaptiveIcon": {
-        "backgroundColor": "#4caf6f",
+        "backgroundColor": "#2fb552",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -35,13 +35,13 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Kurye modunda teslimat sırasında konumunuz müşteriyle paylaşılır."
+          "locationWhenInUsePermission": "Konumunuz, teslimat adresinizi işaretlemek ve kurye modunda teslimat sırasında müşteriyle paylaşmak için kullanılır."
         }
       ],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#4caf6f",
+          "backgroundColor": "#2fb552",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 160
         }

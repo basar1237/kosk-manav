@@ -1,18 +1,19 @@
 'use client'
 
-import { ActionIcon, Badge, Box, Burger, Button, Divider, Drawer, Group, Stack, Text, TextInput, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Badge, Box, Burger, Button, Divider, Drawer, Group, Stack, Text, UnstyledButton } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconMapPin, IconPhone, IconSearch, IconShoppingBag, IconUser } from '@tabler/icons-react'
+import { IconHeart, IconMapPin, IconPhone, IconShoppingBag, IconUser } from '@tabler/icons-react'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import { useAuth } from '@/components/auth/AuthProvider'
 import { Logo } from '@/components/Logo'
+import { SearchBox, type SearchItem } from './SearchBox'
 import { formatTL } from '@/shared/pricing'
 import { useCart } from '@/store/cart'
 
-type Props = { announcement: string; phone: string; categories: { name: string; slug: string; emoji: string }[] }
+type Props = { announcement: string; phone: string; categories: { name: string; slug: string; emoji: string }[]; searchItems: SearchItem[] }
 
 const EXTRA_LINKS = [
   { href: '/mevsim-meyveleri', label: '🍉 Mevsimde' },
@@ -40,7 +41,7 @@ function CartButton() {
       href="/sepet"
       color="forest"
       leftSection={<IconShoppingBag size={20} />}
-      rightSection={count > 0 ? <Badge color="lime" c="forest.9" size="sm" circle>{count}</Badge> : null}
+      rightSection={count > 0 ? <Badge color="tomato" size="sm" circle>{count}</Badge> : null}
       px={{ base: 12, sm: 18 }}
     >
       <Text span fw={700} visibleFrom="xs">{count > 0 ? formatTL(total) : 'Sepetim'}</Text>
@@ -48,24 +49,17 @@ function CartButton() {
   )
 }
 
-export function HeaderClient({ announcement, phone, categories }: Props) {
+export function HeaderClient({ announcement, phone, categories, searchItems }: Props) {
   const [opened, { toggle, close }] = useDisclosure(false)
   const { customer } = useAuth()
-  const router = useRouter()
   const pathname = usePathname()
-  const [q, setQ] = useState('')
 
   useEffect(() => close(), [pathname, close])
-
-  const onSearch = (e: React.FormEvent) => {
-    e.preventDefault()
-    router.push(q.trim() ? `/urunler?q=${encodeURIComponent(q.trim())}` : '/urunler')
-  }
 
   return (
     <Box component="header" style={{ position: 'sticky', top: 0, zIndex: 200 }}>
       {announcement && (
-        <Box bg="forest.6" c="white" py={6} px="md" ta="center" fz={13} fw={700}>
+        <Box className="km-announce" c="white" py={7} px="md" ta="center" fz={13} fw={800}>
           {announcement}
         </Box>
       )}
@@ -77,18 +71,15 @@ export function HeaderClient({ announcement, phone, categories }: Props) {
               <Link href="/" aria-label="Köşk Manav ana sayfa">
                 <Logo size={44} />
               </Link>
+              <Group gap={6} visibleFrom="lg" px="sm" py={6} ml="xs" style={{ borderRadius: 999, background: '#fff8d6', border: '1px solid #ffe58a', whiteSpace: 'nowrap' }}>
+                <IconMapPin size={16} color="#e35400" />
+                <Text fz={13} fw={800} c="dark.8">Osmaniye Merkez</Text>
+                <Text fz={13} fw={800} c="tomato.7">• 30–40 dk</Text>
+              </Group>
             </Group>
 
-            <Box component="form" onSubmit={onSearch} style={{ flex: 1, maxWidth: 520 }} visibleFrom="sm">
-              <TextInput
-                value={q}
-                onChange={(e) => setQ(e.currentTarget.value)}
-                placeholder="Domates, karpuz, maydanoz ara..."
-                leftSection={<IconSearch size={18} />}
-                radius="xl"
-                size="md"
-                styles={{ input: { background: '#f3f7f4', border: '1px solid transparent' } }}
-              />
+            <Box style={{ flex: 1, maxWidth: 520 }} visibleFrom="sm">
+              <SearchBox items={searchItems} placeholder="Domates, karpuz, maydanoz ara..." />
             </Box>
 
             <Group gap="xs" wrap="nowrap">
@@ -102,6 +93,9 @@ export function HeaderClient({ announcement, phone, categories }: Props) {
               >
                 {customer ? customer.name.split(' ')[0] : 'Giriş Yap'}
               </Button>
+              <ActionIcon component={Link} href="/favorilerim" variant="subtle" color="tomato" size="lg" aria-label="Favorilerim">
+                <IconHeart size={22} />
+              </ActionIcon>
               <ActionIcon component={Link} href={customer ? '/hesabim' : '/giris'} variant="subtle" color="forest" size="lg" hiddenFrom="sm" aria-label="Hesabım">
                 <IconUser size={22} />
               </ActionIcon>
@@ -109,8 +103,8 @@ export function HeaderClient({ announcement, phone, categories }: Props) {
             </Group>
           </Group>
 
-          <Box component="form" onSubmit={onSearch} pb="sm" hiddenFrom="sm">
-            <TextInput value={q} onChange={(e) => setQ(e.currentTarget.value)} placeholder="Ürün ara..." leftSection={<IconSearch size={18} />} radius="xl" />
+          <Box pb="sm" hiddenFrom="sm">
+            <SearchBox items={searchItems} placeholder="Ürün ara..." size="sm" />
           </Box>
         </div>
       </Box>

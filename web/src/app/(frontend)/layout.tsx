@@ -10,6 +10,7 @@ import { Plus_Jakarta_Sans } from 'next/font/google'
 import type { ReactNode } from 'react'
 
 import { Analytics } from '@/components/Analytics'
+import { CookieConsent } from '@/components/CookieConsent'
 import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
 import { Providers } from '@/components/Providers'
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
   openGraph: { type: 'website', locale: 'tr_TR', siteName: 'Köşk Manav' },
 }
 
-export const viewport: Viewport = { themeColor: '#3f8a44' }
+export const viewport: Viewport = { themeColor: '#1f7f39' }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Header />
           <main style={{ minHeight: '60vh' }}>{children}</main>
           <Footer />
+          <CookieConsent />
         </Providers>
         <Analytics />
         <VercelAnalytics />

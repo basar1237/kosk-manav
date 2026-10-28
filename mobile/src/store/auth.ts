@@ -3,7 +3,7 @@ import { create } from 'zustand';
 
 import { customerLogin, customerMe, customerRegister, updateCustomer } from '@/api/auth';
 import { ApiError } from '@/api/client';
-import type { Address, Customer } from '@/api/types';
+import type { Address, Customer, ID } from '@/api/types';
 import { secureStorage } from '@/utils/secureStorage';
 
 const TOKEN_KEY = 'km.customer.token';
@@ -14,12 +14,18 @@ type AuthState = {
   hydrated: boolean;
   hydrate: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
-  register: (input: { name: string; email: string; password: string; phone: string }) => Promise<void>;
+  register: (input: { name: string; email: string; password: string; phone: string; marketingConsent?: boolean }) => Promise<void>;
   refresh: () => Promise<void>;
   saveAddresses: (addresses: Address[]) => Promise<void>;
   updateProfile: (data: { name?: string; phone?: string }) => Promise<void>;
   logout: () => Promise<void>;
+  /** Favoriye ekler/çıkarır. Giriş yoksa 'auth' döner, aksi halde eklendiyse true. */
+  toggleFavorite: (productId: ID) => Promise<'auth' | boolean>;
 };
+
+// Favori id'leri (populate edilmiş ya da düz id) → string listesi
+export const favoriteIdsOf = (user: Customer | null) =>
+  (user?.favorites ?? []).map((f) => String(typeof f === 'object' && f ? f.id : f));
 
 export const useAuth = create<AuthState>()((set, get) => ({
   token: null,
@@ -79,5 +85,22 @@ export const useAuth = create<AuthState>()((set, get) => ({
   logout: async () => {
     await secureStorage.remove(TOKEN_KEY);
     set({ token: null, user: null });
+  },
+  toggleFavorite: async (productId) => {
+    const { token, user } = get();
+    if (!token || !user) return 'auth';
+    const current = favoriteIdsOf(user);
+    const added = !current.includes(String(productId));
+    const next = added ? [...current, String(productId)] : current.filter((id) => id !== String(productId));
+    // İyimser güncelleme; hata olursa geri al
+    set({ user: { ...user, favorites: next } });
+    try {
+      const doc = await updateCustomer(token, user.id, { favorites: next.map((id) => (/^\d+$/.test(id) ? Number(id) : id)) });
+      set({ user: { ...get().user!, ...doc } });
+      return added;
+    } catch (e) {
+      set({ user: { ...get().user!, favorites: user.favorites } });
+      throw e;
+    }
   },
 }));

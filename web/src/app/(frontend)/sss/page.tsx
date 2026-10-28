@@ -44,7 +44,7 @@ export default async function FaqPage() {
               )}
             </GridCol>
             <GridCol span={{ base: 12, md: 4 }}>
-              <Paper p="lg" withBorder style={{ background: 'linear-gradient(140deg, #f1f9f1, #f4fbe9)' }}>
+              <Paper p="lg" withBorder style={{ background: 'linear-gradient(140deg, #edfaf0, #f4fbe9)' }}>
                 <Stack gap="sm">
                   <Title order={3} fz="lg" c="forest.8">
                     Cevabını bulamadın mı?

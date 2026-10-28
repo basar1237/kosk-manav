@@ -58,6 +58,8 @@ export default function AccountScreen() {
           <Card style={{ paddingVertical: spacing.sm }}>
             <MenuItem icon="receipt-outline" label="Siparişlerim" sub="Geçmiş ve aktif siparişler" onPress={go('/orders')} />
             <View style={styles.sep} />
+            <MenuItem icon="heart-outline" label="Favorilerim" sub={`${user.favorites?.length ?? 0} ürün`} onPress={go('/favorites')} />
+            <View style={styles.sep} />
             <MenuItem
               icon="location-outline"
               label="Adreslerim"

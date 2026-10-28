@@ -1,6 +1,7 @@
 // Payload CMS REST yanıtlarının mobilde kullanılan alt kümesi.
 // Kaynak: web/src/collections/*, web/src/globals/SiteSettings.ts, web/src/endpoints/*
-import type { DeliveryVehicle, OrderStatus, PaymentMethod, Unit } from '@shared/constants';
+import type { DeliveryType, DeliveryVehicle, OrderStatus, PaymentMethod, SubstitutionPref, Unit } from '@shared/constants';
+import type { AvailableSlot } from '@shared/schedule';
 import type { Quote } from '@shared/pricing';
 
 export type ID = number | string;
@@ -115,6 +116,7 @@ export type Customer = {
   discountPercent?: number | null;
   marketingConsent?: boolean | null;
   addresses?: Address[] | null;
+  favorites?: (ID | Product)[] | null;
   collection?: 'customers';
 };
 
@@ -141,6 +143,10 @@ export type OrderItem = {
   unitPrice: number;
   lineTotal: number;
   bulkApplied?: boolean | null;
+  isWeighed?: boolean | null;
+  // Kapıda kesinleşen miktar / müşteri almadı
+  deliveredQty?: number | null;
+  removed?: boolean | null;
 };
 
 export type StatusHistoryEntry = { id?: string | null; status?: OrderStatus | null; at?: string | null };
@@ -167,6 +173,16 @@ export type Order = {
   total: number;
   totalWeightKg?: number | null;
   paymentMethod: PaymentMethod;
+  cashChangeFor?: number | null;
+  finalTotal?: number | null;
+  substitutionPref?: SubstitutionPref | null;
+  deliveryType?: DeliveryType | null;
+  slotDate?: string | null;
+  slotLabel?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  contactless?: boolean | null;
+  dontRingBell?: boolean | null;
   statusHistory?: StatusHistoryEntry[] | null;
   createdAt: string;
   deliveredAt?: string | null;
@@ -194,7 +210,21 @@ export type CheckoutInput = {
   note?: string;
   paymentMethod: PaymentMethod;
   source: 'app';
+  substitutionPref: SubstitutionPref;
+  deliveryType: DeliveryType;
+  slotDate?: string;
+  slotLabel?: string;
+  lat: number | null;
+  lng: number | null;
+  cashChangeFor: number | null;
+  contactless: boolean;
+  dontRingBell: boolean;
+  contractAccepted: boolean;
 };
+
+export type SlotInfo = { openNow: boolean; etaMinutes: number; slots: AvailableSlot[] };
+
+export type CourierAdjustItem = { id: string; deliveredQty: number | null; removed: boolean };
 
 export type CheckoutResponse = { orderNumber: string; trackingCode: string; total: number; id?: ID };
 
@@ -208,8 +238,15 @@ export type TrackingInfo = {
   deliveryVehicle?: DeliveryVehicle | null;
   neighborhood?: string | null;
   total: number;
+  finalTotal?: number | null;
+  hasWeighed?: boolean;
   paymentMethod: PaymentMethod;
   itemCount: number;
+  deliveryType?: DeliveryType | null;
+  slotDate?: string | null;
+  slotLabel?: string | null;
+  rated?: boolean;
+  rating?: number | null;
   createdAt: string;
   deliveredAt?: string | null;
   estimatedMinutes?: number | null;

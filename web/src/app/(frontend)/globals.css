@@ -1,17 +1,21 @@
 :root {
-  --km-green: #57a85b;
-  --km-green-2: #66bb6a;
-  --km-green-deep: #3f8a44;
+  --km-green: #2fb552;
+  --km-green-2: #43c260;
+  --km-green-deep: #1f7f39;
   --km-lime: #c6ec9a;
-  --km-mint: #f1f9f1;
-  --km-ink: #1d2b23;
+  --km-mint: #edfaf0;
+  --km-tomato: #ff6200;
+  --km-sun: #ffcc00;
+  --km-ink: #1b2a20;
   --km-muted: #6b7f74;
-  --km-border: #e6efe9;
+  --km-border: #e7efe9;
+  --km-shadow: 0 6px 22px -12px rgba(31, 127, 57, 0.28);
+  --km-shadow-hover: 0 18px 38px -16px rgba(31, 127, 57, 0.45);
 }
 
 html,
 body {
-  background: #ffffff;
+  background: #fbfdfb;
   color: var(--km-ink);
 }
 
@@ -27,10 +31,10 @@ a {
 }
 
 .km-section {
-  padding: 28px 0;
+  padding: 30px 0;
 }
 
-/* Eski kart (kategori kutuları vb.) */
+/* Kart (kategori kutuları vb.) */
 .km-card {
   background: #fff;
   border: 1px solid var(--km-border);
@@ -45,7 +49,7 @@ a {
 }
 .km-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 14px 30px -18px rgba(87, 168, 91, 0.45);
+  box-shadow: var(--km-shadow-hover);
 }
 .km-emoji-tile {
   aspect-ratio: 1 / 1;
@@ -53,7 +57,7 @@ a {
   place-items: center;
   font-size: clamp(56px, 9vw, 84px);
   position: relative;
-  background: radial-gradient(circle at 30% 25%, #ffffff 0%, var(--tile, #f1f9f1) 70%);
+  background: radial-gradient(circle at 30% 25%, #ffffff 0%, var(--tile, #edfaf0) 70%);
 }
 .km-emoji-tile img {
   width: 100%;
@@ -61,30 +65,42 @@ a {
   object-fit: cover;
 }
 
-/* ---- Ürün kartı: fotoğraf önde, az yazı ---- */
+/* ---- Ürün kartı: beyaz, gölgeli, üzerine gelince yükselen ---- */
 .km-pcard {
   display: flex;
   flex-direction: column;
   gap: 8px;
   height: 100%;
+  background: #fff;
+  border-radius: 22px;
+  padding: 8px 8px 12px;
+  box-shadow: var(--km-shadow);
+  border: 1px solid #f0f5f1;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.km-pcard:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--km-shadow-hover);
 }
 .km-pcard-img {
   position: relative;
   aspect-ratio: 1 / 1;
-  border-radius: 20px;
+  border-radius: 16px;
   overflow: hidden;
   background: var(--tile, var(--km-mint));
-  box-shadow: 0 1px 0 var(--km-border);
 }
 .km-pcard-img img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.35s ease;
+  transition: transform 0.4s ease;
   display: block;
+  filter: saturate(1.12) contrast(1.03);
 }
 .km-pcard:hover .km-pcard-img img {
-  transform: scale(1.05);
+  transform: scale(1.06);
 }
 .km-pcard-emoji {
   display: grid;
@@ -97,11 +113,13 @@ a {
   position: absolute;
   top: 10px;
   left: 10px;
+  background: var(--km-tomato) !important;
+  box-shadow: 0 6px 14px -6px rgba(255, 98, 0, 0.7);
 }
 .km-pcard-out {
   position: absolute;
   inset: 0;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.72);
   display: grid;
   place-items: center;
   font-weight: 800;
@@ -111,7 +129,11 @@ a {
   position: absolute !important;
   right: 10px;
   bottom: 10px;
-  box-shadow: 0 8px 18px -6px rgba(87, 168, 91, 0.6);
+  box-shadow: 0 10px 20px -8px rgba(47, 181, 82, 0.9);
+  transition: transform 0.15s ease;
+}
+.km-fab:hover {
+  transform: scale(1.08);
 }
 .km-stepper {
   background: var(--km-green);
@@ -122,10 +144,10 @@ a {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 0 4px;
+  padding: 0 6px;
 }
 
-/* Kategori yuvarlakları */
+/* Kategori yuvarlakları: renkli halka */
 .km-cat {
   display: flex;
   flex-direction: column;
@@ -140,8 +162,10 @@ a {
   border-radius: 50%;
   overflow: hidden;
   background: var(--km-mint);
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 2px var(--km-border);
+  border: 4px solid #fff;
+  box-shadow:
+    0 0 0 3px var(--ring, var(--km-green-2)),
+    0 10px 22px -10px rgba(0, 0, 0, 0.35);
   transition:
     box-shadow 0.2s,
     transform 0.2s;
@@ -149,14 +173,20 @@ a {
   place-items: center;
   font-size: 44px;
 }
+.km-cat:nth-child(6n + 1) .km-cat-img { --ring: #2fb552; }
+.km-cat:nth-child(6n + 2) .km-cat-img { --ring: #ff6200; }
+.km-cat:nth-child(6n + 3) .km-cat-img { --ring: #ffcc00; }
+.km-cat:nth-child(6n + 4) .km-cat-img { --ring: #43c260; }
+.km-cat:nth-child(6n + 5) .km-cat-img { --ring: #1c9be6; }
+.km-cat:nth-child(6n + 6) .km-cat-img { --ring: #e64980; }
 .km-cat:hover .km-cat-img {
-  box-shadow: 0 0 0 3px var(--km-green-2);
-  transform: translateY(-2px);
+  transform: translateY(-3px) scale(1.04);
 }
 .km-cat-img img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  filter: saturate(1.15);
 }
 @media (min-width: 62em) {
   .km-cat {
@@ -181,14 +211,27 @@ a {
 /* Hero */
 .km-hero-slide {
   border-radius: 28px;
-  min-height: 360px;
-  padding: 40px clamp(22px, 5vw, 64px);
+  min-height: 380px;
+  padding: 44px clamp(22px, 5vw, 64px);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 24px;
   overflow: hidden;
   position: relative;
+}
+.km-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--km-sun);
+  color: #3a2c00;
+  font-weight: 800;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  width: fit-content;
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.5);
 }
 .km-hero-emoji {
   font-size: clamp(90px, 16vw, 190px);
@@ -197,15 +240,16 @@ a {
 }
 @media (max-width: 48em) {
   .km-hero-slide {
-    min-height: 260px;
-    padding: 24px 20px;
+    min-height: 280px;
+    padding: 26px 20px;
+    align-items: flex-end;
   }
   .km-hero-emoji {
     font-size: 80px;
   }
 }
 
-/* Avantaj şeridi */
+/* Avantaj şeridi: renkli ikonlar */
 .km-perks {
   display: flex;
   gap: 10px;
@@ -218,16 +262,51 @@ a {
 .km-perk {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
+  gap: 10px;
+  padding: 10px 18px 10px 10px;
   border-radius: 999px;
-  background: var(--km-mint);
-  color: var(--km-green-deep);
-  font-weight: 700;
+  background: #fff;
+  border: 1px solid var(--km-border);
+  box-shadow: var(--km-shadow);
+  color: var(--km-ink);
+  font-weight: 800;
   font-size: 14px;
   white-space: nowrap;
   flex: 1 0 auto;
   justify-content: center;
+}
+.km-perk svg {
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--c, var(--km-green));
+}
+.km-perk:nth-child(1) { --c: #2fb552; }
+.km-perk:nth-child(2) { --c: #ff6200; }
+.km-perk:nth-child(3) { --c: #e0a800; }
+.km-perk:nth-child(4) { --c: #1c9be6; }
+
+/* Bölüm başlığı altında renkli çizgi */
+.km-title-bar {
+  display: inline-block;
+  position: relative;
+  padding-bottom: 6px;
+}
+.km-title-bar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 44px;
+  height: 5px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--km-green), var(--km-sun));
+}
+
+/* Üst duyuru şeridi */
+.km-announce {
+  background: linear-gradient(90deg, #1f9e45 0%, #2fb552 40%, #6fcf4a 100%);
 }
 
 .km-leaflet {
@@ -236,4 +315,138 @@ a {
   border-radius: 18px;
   overflow: hidden;
   z-index: 0;
+}
+
+/* ===== Getir / Trendyol tarzı vitrin ===== */
+.km-hero-grid {
+  display: grid;
+  gap: 14px;
+  padding-top: 16px;
+}
+@media (min-width: 62em) {
+  .km-hero-grid {
+    grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+  }
+}
+.km-hero-side {
+  display: grid;
+  gap: 14px;
+}
+@media (max-width: 62em) {
+  .km-hero-side {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 36em) {
+  .km-hero-side {
+    grid-template-columns: 1fr;
+  }
+}
+.km-hero-slide.km-hero-compact {
+  min-height: 183px;
+  padding: 20px 22px;
+  border-radius: 24px;
+  align-items: center;
+  transition: transform 0.2s ease;
+}
+.km-hero-slide.km-hero-compact:hover {
+  transform: translateY(-2px);
+}
+
+/* Kategori kutuları */
+.km-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(104px, 30%), 1fr));
+  gap: 14px;
+}
+@media (min-width: 62em) {
+  .km-cat-grid {
+    grid-template-columns: repeat(7, 1fr);
+  }
+}
+.km-cat-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.km-cat-tile-img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 22px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 44px;
+  background: var(--km-mint);
+  box-shadow: var(--km-shadow);
+  border: 3px solid #fff;
+  outline: 2px solid var(--km-border);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    outline-color 0.2s;
+}
+.km-cat-tile:hover .km-cat-tile-img {
+  transform: translateY(-4px);
+  box-shadow: var(--km-shadow-hover);
+  outline-color: var(--km-green-2);
+}
+.km-cat-tile-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.15);
+}
+.km-cat-tile-promo {
+  background: linear-gradient(135deg, #ff6200, #ffb000);
+  color: #fff;
+  font-size: 46px;
+  font-weight: 900;
+}
+.km-cat-tile-name {
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--km-ink);
+  line-height: 1.2;
+}
+
+/* Toplu alım şeridi */
+.km-bulk {
+  border-radius: 28px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #17612c, #2fb552);
+  background-size: cover;
+  background-position: right center;
+  box-shadow: var(--km-shadow-hover);
+}
+
+/* Kampanya şeridi kutuları */
+.km-deal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  padding: 16px 18px;
+  border-radius: 20px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 70%, #ffffff));
+  box-shadow: 0 10px 24px -14px var(--c);
+}
+.km-deal span {
+  font-size: 22px;
+}
+
+/* Ürün kartı: + sağ üstte (Getir), kalp sol üstte, indirim sol altta */
+.km-pcard .km-fab {
+  top: 8px;
+  bottom: auto;
+  right: 8px;
+}
+.km-pcard .km-pcard-badge {
+  top: auto;
+  bottom: 8px;
+  left: 8px;
 }

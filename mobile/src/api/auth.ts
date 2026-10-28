@@ -6,7 +6,7 @@ import type { Address, AuthResult, Courier, Customer, ID } from './types';
 export const customerLogin = (email: string, password: string) =>
   api<AuthResult<Customer>>('/api/customers/login', { method: 'POST', body: { email: email.trim().toLowerCase(), password } });
 
-export const customerRegister = (input: { name: string; email: string; password: string; phone: string }) =>
+export const customerRegister = (input: { name: string; email: string; password: string; phone: string; marketingConsent?: boolean }) =>
   api<{ doc: Customer }>('/api/customers', {
     method: 'POST',
     body: { ...input, email: input.email.trim().toLowerCase(), name: input.name.trim(), phone: input.phone.trim() },
@@ -15,8 +15,11 @@ export const customerRegister = (input: { name: string; email: string; password:
 export const customerMe = (token: string) =>
   api<{ user: Customer | null }>('/api/customers/me', { token }).then((r) => r.user);
 
-export const updateCustomer = (token: string, id: ID, data: Partial<Pick<Customer, 'name' | 'phone'>> & { addresses?: Address[] }) =>
-  api<{ doc: Customer }>(`/api/customers/${id}`, { method: 'PATCH', token, body: data }).then((r) => r.doc);
+export const updateCustomer = (
+  token: string,
+  id: ID,
+  data: Partial<Pick<Customer, 'name' | 'phone'>> & { addresses?: Address[]; favorites?: ID[] },
+) => api<{ doc: Customer }>(`/api/customers/${id}`, { method: 'PATCH', token, body: data, query: { depth: 0 } }).then((r) => r.doc);
 
 // ---- Kurye ----
 export const courierLogin = (email: string, password: string) =>

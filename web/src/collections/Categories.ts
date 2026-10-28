@@ -17,7 +17,7 @@ export const Categories: CollectionConfig = {
     { name: 'emoji', label: 'Emoji (görsel yoksa)', type: 'text', defaultValue: '🥬' },
     { name: 'image', label: 'Görsel', type: 'upload', relationTo: 'media' },
     { name: 'description', label: 'Açıklama', type: 'textarea' },
-    { name: 'color', label: 'Kart rengi (hex)', type: 'text', defaultValue: '#f1f9f1' },
+    { name: 'color', label: 'Kart rengi (hex)', type: 'text', defaultValue: '#edfaf0' },
     { name: 'sortOrder', label: 'Sıra', type: 'number', defaultValue: 0, admin: { position: 'sidebar' } },
   ],
 }

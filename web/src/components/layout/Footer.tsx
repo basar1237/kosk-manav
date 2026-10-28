@@ -2,8 +2,19 @@ import { Anchor, Box, Group, SimpleGrid, Stack, Text } from '@mantine/core'
 import { IconBrandInstagram, IconBrandWhatsapp, IconClock, IconMail, IconMapPin, IconPhone } from '@tabler/icons-react'
 import { LinkAnchor } from '@/components/ui/links'
 
+import { CookiePreferencesLink } from '@/components/CookieConsent'
 import { Logo } from '@/components/Logo'
-import { getCategories, getSiteSettings } from '@/lib/data'
+import { getCategories, getPayloadClient, getSiteSettings, mediaUrl } from '@/lib/data'
+
+// Kurumsal künye (ETBİS). Global henüz migrate edilmemişse footer bozulmasın.
+async function getCompanyInfo() {
+  try {
+    const payload = await getPayloadClient()
+    return await payload.findGlobal({ slug: 'company-info', depth: 1 })
+  } catch {
+    return null
+  }
+}
 
 const col = (title: string, links: { href: string; label: string }[]) => (
   <Stack gap={8}>
@@ -19,7 +30,9 @@ const col = (title: string, links: { href: string; label: string }[]) => (
 )
 
 export async function Footer() {
-  const [s, categories] = await Promise.all([getSiteSettings(), getCategories()])
+  const [s, categories, company] = await Promise.all([getSiteSettings(), getCategories(), getCompanyInfo()])
+  const kunye = [company?.legalName, company?.taxNo && `VKN ${company.taxNo}`, company?.mersisNo && `MERSİS ${company.mersisNo}`].filter(Boolean).join(' • ')
+  const etbisQr = mediaUrl(company?.etbisQrImage, 'thumbnail')
   return (
     <Box component="footer" bg="#f4faf6" c="dark.7" mt={60} style={{ borderTop: '1px solid var(--km-border)' }}>
       <div className="km-container">
@@ -75,15 +88,40 @@ export async function Footer() {
             <Group gap={8} fz="sm">
               <IconClock size={18} /> <Text fz="sm">{s.workingHours}</Text>
             </Group>
-            <Box mt="xs" p="sm" style={{ border: '1px dashed #bfe5bf', borderRadius: 12 }}>
+            <Box mt="xs" p="sm" style={{ border: '1px dashed #ade6ba', borderRadius: 12 }}>
               <Text fz="xs" c="forest.8">💵 Kapıda nakit • 💳 Kapıda kredi kartı</Text>
             </Box>
           </Stack>
         </SimpleGrid>
         <Group justify="space-between" py="md" style={{ borderTop: '1px solid var(--km-border)' }} fz="xs" c="dimmed">
           <Text fz="xs">© {new Date().getFullYear()} Köşk Manav — Osmaniye</Text>
+          <Group gap="md" fz="xs">
+            <LinkAnchor href="/sayfa/cerez-politikasi" c="dimmed" fz="xs" underline="always">
+              Çerez Politikası
+            </LinkAnchor>
+            <CookiePreferencesLink />
+          </Group>
           <Text fz="xs">Sadece Osmaniye Merkez&apos;e teslimat yapılmaktadır.</Text>
         </Group>
+        {(kunye || etbisQr || company?.etbisUrl) && (
+          <Group justify="space-between" align="center" pb="md" gap="sm" wrap="wrap">
+            <Text fz={11} c="dimmed" style={{ opacity: 0.85 }}>
+              {kunye}
+              {company?.taxOffice && ` • ${company.taxOffice} V.D.`}
+              {company?.kepAddress && ` • KEP: ${company.kepAddress}`}
+            </Text>
+            {(etbisQr || company?.etbisUrl) && (
+              <Anchor href={company?.etbisUrl || undefined} target="_blank" rel="noopener" c="dimmed" fz={11} aria-label="ETBİS kaydı">
+                {etbisQr ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={etbisQr} alt="ETBİS karekodu" width={56} height={56} style={{ display: 'block', borderRadius: 6 }} />
+                ) : (
+                  'ETBİS kaydı'
+                )}
+              </Anchor>
+            )}
+          </Group>
+        )}
       </div>
     </Box>
   )

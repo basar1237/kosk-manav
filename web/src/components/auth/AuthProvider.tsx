@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import type { Customer } from '@/payload-types'
 
@@ -12,7 +12,14 @@ type AuthCtx = {
   login: (email: string, password: string) => Promise<{ error?: string }>
   register: (data: { name: string; email: string; password: string; phone: string; marketingConsent?: boolean }) => Promise<{ error?: string }>
   logout: () => Promise<void>
+  /** Favori ürün id'leri */
+  favorites: Set<number>
+  /** Favoriye ekler/çıkarır. Giriş yoksa { error: 'auth' } döner. */
+  toggleFavorite: (productId: number) => Promise<{ error?: 'auth' | string; added?: boolean }>
 }
+
+const idsOf = (list: Customer['favorites']) =>
+  (list ?? []).map((f) => (typeof f === 'object' && f ? f.id : f)).filter((id): id is number => typeof id === 'number')
 
 const Ctx = createContext<AuthCtx | null>(null)
 
@@ -28,6 +35,21 @@ const errorOf = async (res: Response, fallback: string) => {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [customer, setCustomer] = useState<Customer | null>(null)
   const [loading, setLoading] = useState(true)
+  // İyimser güncelleme için yerel kopya; sunucu yanıtıyla eşitlenir
+  const [favIds, setFavIdsState] = useState<number[]>([])
+  const favRef = useRef<number[]>([])
+  const setFavIds = (ids: number[]) => {
+    favRef.current = ids
+    setFavIdsState(ids)
+  }
+
+  useEffect(() => {
+    const ids = idsOf(customer?.favorites)
+    favRef.current = ids
+    setFavIdsState(ids)
+  }, [customer])
+
+  const favorites = useMemo(() => new Set(favIds), [favIds])
 
   const refresh = useCallback(async () => {
     try {
@@ -74,7 +96,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCustomer(null)
   }
 
-  return <Ctx.Provider value={{ customer, loading, refresh, login, register, logout }}>{children}</Ctx.Provider>
+  const toggleFavorite: AuthCtx['toggleFavorite'] = async (productId) => {
+    if (!customer) return { error: 'auth' }
+    const prev = favRef.current
+    const added = !prev.includes(productId)
+    const next = added ? [...prev, productId] : prev.filter((id) => id !== productId)
+    setFavIds(next)
+    try {
+      const res = await fetch(`/api/customers/${customer.id}?depth=0`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ favorites: next }),
+      })
+      if (!res.ok) throw new Error(await errorOf(res, 'Favori kaydedilemedi'))
+      await refresh()
+      return { added }
+    } catch (e) {
+      setFavIds(prev)
+      return { error: e instanceof Error ? e.message : 'Favori kaydedilemedi' }
+    }
+  }
+
+  return (
+    <Ctx.Provider value={{ customer, loading, refresh, login, register, logout, favorites, toggleFavorite }}>{children}</Ctx.Provider>
+  )
 }
 
 export const useAuth = () => {

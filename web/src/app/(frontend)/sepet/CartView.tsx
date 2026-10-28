@@ -64,6 +64,11 @@ export function CartView({ banner, freeThreshold }: { banner: BannerData | null;
                     <Text fw={700} lineClamp={1}>
                       {i.name}
                     </Text>
+                    {line?.approxNote && (
+                      <Text fz="xs" c="dimmed" lineClamp={1}>
+                        {line.approxNote}
+                      </Text>
+                    )}
                     <Group gap={6}>
                       <Text fz="sm" c="dimmed">
                         {formatTL(line?.effectiveUnitPrice ?? i.price)} / {UNITS[i.unit].label}

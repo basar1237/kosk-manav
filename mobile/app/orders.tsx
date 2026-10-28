@@ -1,15 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { ORDER_STATUSES, type OrderStatus } from '@shared/constants';
 
-import { fetchMyOrders } from '@/api/orders';
-import type { Order } from '@/api/types';
+import { fetchMyOrders, fetchOrder } from '@/api/orders';
+import type { ID, Order } from '@/api/types';
 import { TrackByCode } from '@/components/TrackByCode';
 import { Button, Card, EmptyState, ErrorBanner } from '@/components/ui';
 import { useAuth } from '@/store/auth';
+import { useCart } from '@/store/cart';
 import { colors, font, radius, spacing } from '@/theme';
 import { formatDateTime, formatTL } from '@/utils/format';
 
@@ -27,6 +28,42 @@ export default function OrdersScreen() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reordering, setReordering] = useState<ID | null>(null);
+  const addToCart = useCart((s) => s.add);
+
+  // Siparişteki hâlâ satışta + stokta olan ürünleri aynı miktarla sepete ekler
+  const reorder = async (id: ID) => {
+    if (!token) return;
+    setReordering(id);
+    try {
+      const order = await fetchOrder(token, id);
+      const skipped: string[] = [];
+      let added = 0;
+      for (const it of order.items ?? []) {
+        const p = it.product;
+        if (!p || typeof p !== 'object' || p.active === false || p.inStock === false) {
+          skipped.push(it.name);
+          continue;
+        }
+        addToCart(p, it.quantity);
+        added++;
+      }
+      const goCart = () => router.navigate('/cart');
+      if (skipped.length) {
+        Alert.alert(
+          added ? 'Bazı ürünler eklenemedi' : 'Ürünler şu an satışta değil',
+          `${skipped.join(', ')} şu an mevcut değil.`,
+          added ? [{ text: 'Sepete Git', onPress: goCart }] : undefined,
+        );
+      } else if (added) {
+        goCart();
+      }
+    } catch (e) {
+      Alert.alert('Sipariş yüklenemedi', e instanceof Error ? e.message : 'Lütfen tekrar deneyin.');
+    } finally {
+      setReordering(null);
+    }
+  };
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -86,10 +123,18 @@ export default function OrdersScreen() {
               <View style={styles.top}>
                 <Text style={font.small}>{formatDateTime(item.createdAt)}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Text style={[font.h3, { color: colors.forest }]}>{formatTL(item.total)}</Text>
+                  <Text style={[font.h3, { color: colors.forest }]}>{formatTL(item.finalTotal ?? item.total)}</Text>
                   <Ionicons name="chevron-forward" size={16} color={colors.muted} />
                 </View>
               </View>
+              <Button
+                title="Tekrar sipariş ver"
+                icon="repeat-outline"
+                size="sm"
+                variant="outline"
+                loading={reordering === item.id}
+                onPress={() => void reorder(item.id)}
+              />
             </Card>
           </Pressable>
         );

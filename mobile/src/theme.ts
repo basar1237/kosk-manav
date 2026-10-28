@@ -6,9 +6,9 @@ export const colors = {
   primary: COLORS.forest,
   accent: COLORS.leaf,
   background: COLORS.white,
-  canvas: '#f6faf7',
+  canvas: '#f5f8f6',
   surface: COLORS.mint,
-  border: '#e3efe7',
+  border: '#e6ece8',
   text: COLORS.ink,
   textMuted: COLORS.muted,
   success: COLORS.leaf,
@@ -17,7 +17,12 @@ export const colors = {
   overlay: 'rgba(29, 43, 35, 0.35)',
   // yazı için yumuşak yeşil tonlar
   greenText: COLORS.forestDark,
-  awning: '#c6ec9a',
+  // vurgu tonları (web: --km-tomato / --km-sun)
+  tomatoSoft: '#fff1e8',
+  sunSoft: '#fff8d6',
+  sunText: '#3a2c00',
+  placeholder: '#94a39b',
+  inactive: '#9aaca2',
 } as const;
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const;
@@ -39,6 +44,15 @@ export const shadow = {
   shadowRadius: 12,
   shadowOffset: { width: 0, height: 4 },
   elevation: 2,
+} as const;
+
+// Ürün kartı / kategori kutusu: beyaz zemin üzerinde yumuşak gölge
+export const softShadow = {
+  shadowColor: COLORS.ink,
+  shadowOpacity: 0.08,
+  shadowRadius: 16,
+  shadowOffset: { width: 0, height: 6 },
+  elevation: 3,
 } as const;
 
 // Emoji kartları için yumuşak pastel zeminler (görsel yoksa)

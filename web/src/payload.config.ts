@@ -20,6 +20,7 @@ import { Orders } from './collections/Orders'
 import { Pages } from './collections/Pages'
 import { Products } from './collections/Products'
 import { Users } from './collections/Users'
+import { CompanyInfo } from './globals/CompanyInfo'
 import { SiteSettings } from './globals/SiteSettings'
 
 const filename = fileURLToPath(import.meta.url)
@@ -52,11 +53,12 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     meta: { titleSuffix: ' — Köşk Manav Yönetim' },
+    components: { beforeDashboard: ['/components/admin/OpsLinks#OpsLinks'] },
     importMap: { baseDir: path.resolve(dirname) },
   },
   i18n: { supportedLanguages: { tr }, fallbackLanguage: 'tr' },
   collections: [Orders, Products, Categories, Banners, Coupons, Pages, Media, ContactMessages, BulkRequests, Couriers, Customers, Users],
-  globals: [SiteSettings],
+  globals: [SiteSettings, CompanyInfo],
   // Mobil uygulama ve ayrı alan adları için CORS/CSRF
   cors: '*',
   csrf: [process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'].filter(Boolean),

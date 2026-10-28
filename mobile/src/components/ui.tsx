@@ -70,7 +70,7 @@ export function TextField({ label, error, hint, style, ...rest }: FieldProps) {
     <View style={{ gap: 6 }}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
       <TextInput
-        placeholderTextColor="#94a39b"
+        placeholderTextColor={colors.placeholder}
         {...rest}
         style={[styles.input, rest.multiline && { height: 88, paddingTop: 12, textAlignVertical: 'top' }, error && { borderColor: colors.danger }, style]}
       />
@@ -79,13 +79,19 @@ export function TextField({ label, error, hint, style, ...rest }: FieldProps) {
   );
 }
 
-export function Badge({ label, tone = 'leaf', icon }: { label: string; tone?: 'leaf' | 'forest' | 'warning' | 'danger' | 'lime'; icon?: IconName }) {
+export type BadgeTone = 'leaf' | 'forest' | 'warning' | 'danger' | 'lime' | 'tomato' | 'sun' | 'info' | 'grape';
+
+export function Badge({ label, tone = 'leaf', icon }: { label: string; tone?: BadgeTone; icon?: IconName }) {
   const t = {
-    leaf: { bg: colors.mint, fg: colors.leaf },
+    leaf: { bg: colors.mint, fg: colors.forestDark },
     forest: { bg: colors.forest, fg: colors.white },
-    lime: { bg: colors.lime, fg: colors.forest },
+    lime: { bg: colors.lime, fg: colors.forestDark },
     warning: { bg: colors.warningSoft, fg: colors.warning },
-    danger: { bg: colors.dangerSoft, fg: colors.danger },
+    danger: { bg: colors.danger, fg: colors.white },
+    tomato: { bg: colors.tomato, fg: colors.white },
+    sun: { bg: colors.sun, fg: colors.sunText },
+    info: { bg: '#e7f5ff', fg: '#1864ab' },
+    grape: { bg: '#f8f0fc', fg: '#862e9c' },
   }[tone];
   return (
     <View style={[styles.badge, { backgroundColor: t.bg }]}>
@@ -95,10 +101,18 @@ export function Badge({ label, tone = 'leaf', icon }: { label: string; tone?: 'l
   );
 }
 
+// Bölüm başlığı: kalın yazı + altında kısa yeşil→sarı çizgi (web: .km-section-title)
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
     <View style={styles.sectionHeader}>
-      <Text style={font.h2}>{title}</Text>
+      <View style={{ flex: 1, gap: 6 }}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        <View style={styles.titleBar}>
+          <View style={{ flex: 3, backgroundColor: colors.forest }} />
+          <View style={{ flex: 1, backgroundColor: colors.lime }} />
+          <View style={{ flex: 2, backgroundColor: colors.sun }} />
+        </View>
+      </View>
       {action ? (
         <Pressable onPress={onAction} hitSlop={10}>
           <Text style={styles.sectionAction}>{action}</Text>
@@ -132,6 +146,75 @@ export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: (
         </Pressable>
       ) : null}
     </View>
+  );
+}
+
+// Onay kutusu (sözleşme, temassız teslimat vb.)
+export function Checkbox({ checked, onChange, label, error }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; error?: string | null }) {
+  return (
+    <View style={{ gap: 4 }}>
+      <Pressable
+        onPress={() => onChange(!checked)}
+        hitSlop={4}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked }}
+        style={styles.checkRow}>
+        <View style={[styles.checkBox, checked && styles.checkBoxOn, error && !checked && { borderColor: colors.danger }]}>
+          {checked ? <Ionicons name="checkmark" size={16} color={colors.white} /> : null}
+        </View>
+        <View style={{ flex: 1 }}>{typeof label === 'string' ? <Text style={font.body}>{label}</Text> : label}</View>
+      </Pressable>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+    </View>
+  );
+}
+
+// Seçim kartı (radio): ikon + başlık + açıklama
+export function ChoiceCard({
+  selected,
+  onPress,
+  title,
+  description,
+  icon,
+  disabled,
+  compact,
+}: {
+  selected: boolean;
+  onPress: () => void;
+  title: string;
+  description?: string;
+  icon?: IconName;
+  disabled?: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="radio"
+      accessibilityState={{ selected, disabled }}
+      style={[styles.choice, compact && { padding: spacing.md }, selected && styles.choiceOn, disabled && { opacity: 0.45 }]}>
+      {icon ? <Ionicons name={icon} size={compact ? 18 : 22} color={colors.leaf} /> : null}
+      <View style={{ flex: 1 }}>
+        <Text style={[font.h3, compact && { fontSize: 14 }]}>{title}</Text>
+        {description ? <Text style={font.tiny}>{description}</Text> : null}
+      </View>
+      <View style={[styles.radio, selected && styles.radioOn]}>{selected ? <View style={styles.radioDot} /> : null}</View>
+    </Pressable>
+  );
+}
+
+// Küçük seçilebilir hap (gün / saat aralığı)
+export function Chip({ label, selected, onPress, disabled }: { label: string; selected: boolean; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={[styles.chip, selected && styles.chipOn, disabled && { opacity: 0.4 }]}
+      accessibilityState={{ selected, disabled }}>
+      {selected ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
+      <Text style={[styles.chipText, selected && { color: colors.white }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -170,8 +253,21 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 12 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 4, alignSelf: 'flex-start' },
   badgeText: { fontSize: 11, fontWeight: '800' },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginBottom: spacing.md },
-  sectionAction: { color: colors.leaf, fontWeight: '700', fontSize: 14 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingHorizontal: spacing.lg, marginBottom: spacing.md, gap: spacing.md },
+  sectionTitle: { fontSize: 21, fontWeight: '900', color: colors.ink, letterSpacing: -0.4 },
+  titleBar: { flexDirection: 'row', width: 46, height: 4, borderRadius: 2, overflow: 'hidden' },
+  sectionAction: { color: colors.leaf, fontWeight: '800', fontSize: 14, marginTop: 4 },
+  checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  checkBox: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
+  checkBoxOn: { backgroundColor: colors.forest, borderColor: colors.forest },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 2, borderColor: colors.border, borderRadius: radius.md, padding: spacing.lg, backgroundColor: colors.white },
+  choiceOn: { borderColor: colors.forest, backgroundColor: colors.mint },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: colors.forest },
+  radioDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: colors.forest },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 38, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.white },
+  chipOn: { backgroundColor: colors.forest, borderColor: colors.forest },
+  chipText: { fontWeight: '700', fontSize: 13, color: colors.ink },
   empty: { alignItems: 'center', justifyContent: 'center', padding: spacing.xxl, gap: spacing.md, flex: 1 },
   emptyCircle: { width: 110, height: 110, borderRadius: 55, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   errorBanner: {

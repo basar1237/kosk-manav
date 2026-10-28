@@ -22,7 +22,7 @@ const CATEGORIES: { name: string; emoji: string; color: string; products: P[] }[
   {
     name: 'Sebzeler',
     emoji: '🥕',
-    color: '#f1f9f1',
+    color: '#edfaf0',
     products: [
       { name: 'Domates', price: 34.9, unit: 'kg', emoji: '🍅', featured: true, badge: 'Yerli', bulk: [[10, 29.9], [20, 27.5]], description: 'Osmaniye ovasından günlük toplanan, sulu ve aromalı sofralık domates.' },
       { name: 'Salkım Domates', price: 49.9, unit: 'kg', emoji: '🍅', compareAtPrice: 59.9 },
@@ -37,6 +37,12 @@ const CATEGORIES: { name: string; emoji: string; color: string; products: P[] }[
       { name: 'Sarımsak', price: 39.9, unit: 'paket', emoji: '🧄', weightPerUnitKg: 0.25 },
       { name: 'Taze Fasulye', price: 69.9, unit: 'kg', emoji: '🫛', seasonMonths: [5, 6, 7, 8] },
       { name: 'Brokoli', price: 54.9, unit: 'adet', emoji: '🥦', weightPerUnitKg: 0.5 },
+      { name: 'Karnabahar', price: 44.9, unit: 'adet', emoji: '🥦', weightPerUnitKg: 1.2, seasonMonths: [10, 11, 12, 1, 2, 3], featured: true, badge: 'Mevsim' },
+      { name: 'Beyaz Lahana', price: 19.9, unit: 'kg', emoji: '🥬', seasonMonths: [10, 11, 12, 1, 2, 3] },
+      { name: 'Pırasa', price: 29.9, unit: 'kg', emoji: '🥬', seasonMonths: [10, 11, 12, 1, 2, 3] },
+      { name: 'Kereviz', price: 34.9, unit: 'kg', emoji: '🥔', seasonMonths: [10, 11, 12, 1, 2] },
+      { name: 'Kırmızı Turp', price: 14.9, unit: 'demet', emoji: '🔴', weightPerUnitKg: 0.3 },
+      { name: 'Kültür Mantarı', price: 59.9, unit: 'paket', emoji: '🍄', weightPerUnitKg: 0.4 },
     ],
   },
   {
@@ -179,15 +185,18 @@ async function run() {
   log('ürünler tamam')
 
   const banners = [
-    { title: 'Bahçeden kapına, 40 dakikada', subtitle: 'Osmaniye Merkez\'e motor kurye ile taze meyve-sebze. Kapıda nakit veya kartla öde.', emoji: '🛵', bgColor: '#3f8a44', textColor: '#ffffff', link: '/urunler', ctaLabel: 'Alışverişe Başla', placement: 'hero' },
+    { title: 'Bahçeden kapına, 40 dakikada', subtitle: 'Osmaniye Merkez\'e motor kurye ile taze meyve-sebze. Kapıda nakit veya kartla öde.', emoji: '🛵', bgColor: '#1f7f39', textColor: '#ffffff', link: '/urunler', ctaLabel: 'Alışverişe Başla', placement: 'hero' },
     { title: 'Mevsim meyveleri geldi!', subtitle: 'Nar, mandalina, ayva ve Trabzon hurması tezgâhta. Haftanın fırsatlarını kaçırma.', emoji: '🍊', bgColor: '#2f9e44', textColor: '#ffffff', link: '/mevsim-meyveleri', ctaLabel: 'Mevsimdekiler', placement: 'hero' },
-    { title: 'Esnafa toplu alım fiyatları', subtitle: 'Restoran, kafe ve oteller için kasa/çuval fiyatları. Büyük siparişler araçla gelir.', emoji: '🚚', bgColor: '#8fd14f', textColor: '#3f8a44', link: '/toplu-siparis', ctaLabel: 'Teklif Al', placement: 'hero' },
-    { title: 'İlk siparişe %10 indirim', subtitle: 'Sepette HOSGELDIN kodunu kullan.', emoji: '🎁', bgColor: '#fff4e6', textColor: '#3f8a44', link: '/urunler', ctaLabel: 'Hemen Kullan', placement: 'home_middle' },
-    { title: '1500₺ üzeri sepette %5, 3000₺ üzeri %10', subtitle: 'İndirim sepette otomatik uygulanır.', emoji: '💚', bgColor: '#f1f9f1', textColor: '#3f8a44', link: '/kampanyalar', ctaLabel: 'Kampanyalar', placement: 'home_middle' },
+    { title: 'Esnafa toplu alım fiyatları', subtitle: 'Restoran, kafe ve oteller için kasa/çuval fiyatları. Büyük siparişler araçla gelir.', emoji: '🚚', bgColor: '#8fd14f', textColor: '#1f7f39', link: '/toplu-siparis', ctaLabel: 'Teklif Al', placement: 'hero' },
+    { title: 'İlk siparişe %10 indirim', subtitle: 'Sepette HOSGELDIN kodunu kullan.', emoji: '🎁', bgColor: '#fff4e6', textColor: '#1f7f39', link: '/urunler', ctaLabel: 'Hemen Kullan', placement: 'home_middle' },
+    { title: '1500₺ üzeri sepette %5, 3000₺ üzeri %10', subtitle: 'İndirim sepette otomatik uygulanır.', emoji: '💚', bgColor: '#edfaf0', textColor: '#1f7f39', link: '/kampanyalar', ctaLabel: 'Kampanyalar', placement: 'home_middle' },
   ]
-  for (const [i, b] of banners.entries()) {
-    const exists = await payload.count({ collection: 'banners', where: { title: { equals: b.title } } })
-    if (!exists.totalDocs) await payload.create({ collection: 'banners', data: { ...b, sortOrder: i, active: true } as never })
+  // Bannerlar sadece hiç yoksa oluşturulur (başlıkları panelden/seed:images ile değişebildiği için başlığa göre kontrol edilmez)
+  const bannerCount = await payload.count({ collection: 'banners' })
+  if (!bannerCount.totalDocs) {
+    for (const [i, b] of banners.entries()) {
+      await payload.create({ collection: 'banners', data: { ...b, sortOrder: i, active: true } as never })
+    }
   }
 
   const coupons = [

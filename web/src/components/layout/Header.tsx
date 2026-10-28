@@ -1,14 +1,26 @@
-import { getCategories, getSiteSettings } from '@/lib/data'
+import type { Category } from '@/payload-types'
+import { getCategories, getProducts, getSiteSettings, mediaUrl } from '@/lib/data'
 
 import { HeaderClient } from './HeaderClient'
 
 export async function Header() {
-  const [settings, categories] = await Promise.all([getSiteSettings(), getCategories()])
+  const [settings, categories, products] = await Promise.all([getSiteSettings(), getCategories(), getProducts({ limit: 500 })])
+  // Arama önerileri için hafif ürün listesi (isim + küçük görsel)
+  const searchItems = products.map((p) => ({
+    name: p.name,
+    slug: p.slug ?? String(p.id),
+    price: p.price,
+    unit: p.unit,
+    image: mediaUrl(p.images?.[0], 'thumbnail'),
+    emoji: p.emoji ?? null,
+    category: typeof p.category === 'object' ? (p.category as Category).name : '',
+  }))
   return (
     <HeaderClient
       announcement={settings.announcement ?? ''}
       phone={settings.phone ?? ''}
       categories={categories.map((c) => ({ name: c.name, slug: c.slug ?? '', emoji: c.emoji ?? '' }))}
+      searchItems={searchItems}
     />
   )
 }

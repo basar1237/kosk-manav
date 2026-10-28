@@ -47,7 +47,7 @@ export default async function BulkOrderPage() {
                   <Paper key={p.title} p="md" withBorder style={{ borderColor: 'var(--km-border)' }}>
                     <Group wrap="nowrap" align="flex-start">
                       <ThemeIcon size={46} radius="md" color="lime" variant="light">
-                        <p.icon size={24} color="#57a85b" />
+                        <p.icon size={24} color="#269a45" />
                       </ThemeIcon>
                       <div>
                         <Text fw={800} c="forest.8">

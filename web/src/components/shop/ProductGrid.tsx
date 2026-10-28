@@ -15,7 +15,7 @@ export function ProductGrid({ products }: { products: ProductCardData[] }) {
     )
   }
   return (
-    <SimpleGrid cols={{ base: 2, xs: 3, md: 4, lg: 5 }} spacing={{ base: 12, sm: 20 }} verticalSpacing={{ base: 20, sm: 28 }}>
+    <SimpleGrid cols={{ base: 2, xs: 3, sm: 4, md: 5, lg: 6 }} spacing={{ base: 10, sm: 16 }} verticalSpacing={{ base: 12, sm: 18 }}>
       {products.map((p) => (
         <ProductCard key={p.id} product={p} />
       ))}
@@ -27,7 +27,7 @@ export function SectionHeader({ title, subtitle, href, cta = 'Tümü' }: { title
   return (
     <Group justify="space-between" align="flex-end" mb="md" wrap="nowrap">
       <div>
-        <Title order={2} fz={{ base: 21, sm: 26 }} c="forest.8" fw={800}>
+        <Title order={2} fz={{ base: 21, sm: 26 }} c="dark.8" fw={900} className="km-title-bar">
           {title}
         </Title>
         {subtitle && (

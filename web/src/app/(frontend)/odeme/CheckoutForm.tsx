@@ -1,17 +1,39 @@
 'use client'
 
-import { Alert, Box, Button, Grid, Group, Paper, Radio, Select, SimpleGrid, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  Chip,
+  Grid,
+  Group,
+  Loader,
+  NumberInput,
+  Paper,
+  Radio,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+  Textarea,
+  Title,
+} from '@mantine/core'
 import { useForm } from '@mantine/form'
-import { IconCash, IconCreditCard, IconLock } from '@tabler/icons-react'
+import { IconBolt, IconCalendarTime, IconCash, IconCreditCard, IconLock } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import { useAuth } from '@/components/auth/AuthProvider'
+import { LocationPicker } from '@/components/map/LocationPicker'
+import type { LatLng } from '@/components/map/PinPicker'
 import { OrderSummary } from '@/components/shop/OrderSummary'
 import { LinkAnchor, LinkButton } from '@/components/ui/links'
 import { trackEvent } from '@/lib/track'
 import { useQuote } from '@/lib/useQuote'
-import type { PaymentMethod } from '@/shared/constants'
+import { SUBSTITUTION_PREFS, type DeliveryType, type PaymentMethod, type SubstitutionPref } from '@/shared/constants'
+import type { AvailableSlot } from '@/shared/schedule'
 import { useCart } from '@/store/cart'
 
 type Values = {
@@ -23,7 +45,21 @@ type Values = {
   directions: string
   note: string
   paymentMethod: PaymentMethod
+  cashChangeFor: number | string
+  substitutionPref: SubstitutionPref
+  deliveryType: DeliveryType
+  slotDate: string
+  slotLabel: string
+  contactless: boolean
+  dontRingBell: boolean
+  contractAccepted: boolean
 }
+
+type SlotInfo = { openNow: boolean; etaMinutes: number; slots: AvailableSlot[] }
+
+const ACTIVE_BORDER = '#269a45'
+const dayText = (s: Pick<AvailableSlot, 'day' | 'date'>) =>
+  `${s.day === 'today' ? 'Bugün' : 'Yarın'} · ${new Date(`${s.date}T12:00:00Z`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`
 
 export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods: string[]; acceptingOrders: boolean }) {
   const router = useRouter()
@@ -34,17 +70,50 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
   const { customer } = useAuth()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [pin, setPin] = useState<LatLng | null>(null)
+  const [slotInfo, setSlotInfo] = useState<SlotInfo | null>(null)
+  const [day, setDay] = useState<string | null>(null)
 
   const form = useForm<Values>({
-    initialValues: { customerName: '', phone: '', email: '', neighborhood: '', address: '', directions: '', note: '', paymentMethod: 'cash' },
+    initialValues: {
+      customerName: '',
+      phone: '',
+      email: '',
+      neighborhood: '',
+      address: '',
+      directions: '',
+      note: '',
+      paymentMethod: 'cash',
+      cashChangeFor: '',
+      substitutionPref: 'call',
+      deliveryType: 'now',
+      slotDate: '',
+      slotLabel: '',
+      contactless: false,
+      dontRingBell: false,
+      contractAccepted: false,
+    },
     validate: {
       customerName: (v) => (v.trim().length < 3 ? 'Ad soyad girin' : null),
       phone: (v) => (v.replace(/\D/g, '').replace(/^90/, '').replace(/^0/, '').length !== 10 ? 'Geçerli cep telefonu girin' : null),
       neighborhood: (v) => (!v ? 'Mahalle seçin' : null),
       address: (v) => (v.trim().length < 10 ? 'Açık adresi detaylı yazın (sokak, no, daire)' : null),
       email: (v) => (v && !/^\S+@\S+\.\S+$/.test(v) ? 'Geçersiz e-posta' : null),
+      slotLabel: (v, values) => (values.deliveryType === 'scheduled' && !v ? 'Teslimat saati seçin' : null),
+      contractAccepted: (v) => (v ? null : 'Devam etmek için onaylayın'),
     },
   })
+
+  const loadSlots = () =>
+    fetch('/api/orders/slots', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: SlotInfo | null) => j && setSlotInfo(j))
+      .catch(() => {})
+
+  useEffect(() => {
+    void loadSlots()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Üye ise bilgileri doldur
   useEffect(() => {
@@ -65,6 +134,15 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted])
 
+  // Kapalıyken veya araçla teslimatta "Hemen" seçilemez → randevuluya geç
+  const isCar = quote.vehicle === 'car'
+  const closed = slotInfo ? !slotInfo.openNow : false
+  const nowDisabled = isCar || closed
+  useEffect(() => {
+    if (nowDisabled && form.values.deliveryType === 'now') form.setFieldValue('deliveryType', 'scheduled')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nowDisabled])
+
   if (!mounted) return <Box h={400} />
   if (!items.length) {
     return (
@@ -80,6 +158,7 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
   const submit = form.onSubmit(async (values) => {
     setSubmitting(true)
     setError(null)
+    const scheduled = values.deliveryType === 'scheduled'
     try {
       const res = await fetch('/api/orders/checkout', {
         method: 'POST',
@@ -87,6 +166,11 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...values,
+          cashChangeFor: values.paymentMethod === 'cash' && Number(values.cashChangeFor) > 0 ? Number(values.cashChangeFor) : null,
+          slotDate: scheduled ? values.slotDate : undefined,
+          slotLabel: scheduled ? values.slotLabel : undefined,
+          lat: pin?.lat ?? null,
+          lng: pin?.lng ?? null,
           items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
           couponCode,
           forceCar,
@@ -96,6 +180,7 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
       const j = await res.json()
       if (!res.ok) {
         if (j.fieldErrors) form.setErrors(j.fieldErrors)
+        if (j.fieldErrors?.deliveryType) void loadSlots()
         setError(j.error ?? 'Sipariş oluşturulamadı')
         return
       }
@@ -110,6 +195,12 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
   })
 
   const addresses = customer?.addresses ?? []
+  const slots = slotInfo?.slots ?? []
+  const days = slots.filter((s, i) => slots.findIndex((x) => x.date === s.date) === i)
+  const activeDay = day ?? days[0]?.date ?? null
+  const daySlots = slots.filter((s) => s.date === activeDay)
+  const slotError = form.errors.slotLabel ?? form.errors.deliveryType
+  const isCash = form.values.paymentMethod === 'cash'
 
   return (
     <form onSubmit={submit}>
@@ -153,22 +244,31 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
               <Select label="Mahalle" placeholder="Mahalle seçin" data={neighborhoods} searchable required {...form.getInputProps('neighborhood')} nothingFoundMessage="Bu mahalleye henüz teslimat yok" />
               <Textarea mt="sm" label="Açık adres" placeholder="Cadde/sokak, bina no, kat, daire" autosize minRows={2} required {...form.getInputProps('address')} />
               <TextInput mt="sm" label="Adres tarifi (isteğe bağlı)" placeholder="Örn. eczanenin üstü, mavi kapı" {...form.getInputProps('directions')} />
+              <Box mt="md">
+                <LocationPicker value={pin} onChange={setPin} />
+              </Box>
             </Paper>
 
             <Paper p="lg" withBorder>
               <Title order={4} c="forest.8" mb="md">
-                3. Ödeme yöntemi
+                3. Teslimat zamanı
               </Title>
-              <Radio.Group {...form.getInputProps('paymentMethod')}>
-                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+              <Radio.Group value={form.values.deliveryType} onChange={(v) => form.setFieldValue('deliveryType', v as DeliveryType)}>
+                <SimpleGrid cols={2}>
                   {[
-                    { value: 'cash', icon: IconCash, t: 'Kapıda Nakit', d: 'Teslimatta nakit ödeyin' },
-                    { value: 'card_on_delivery', icon: IconCreditCard, t: 'Kapıda Kredi Kartı', d: 'Kurye POS cihazı getirir' },
+                    { value: 'now', icon: IconBolt, t: 'Hemen', d: `~${slotInfo?.etaMinutes ?? 40} dk`, disabled: nowDisabled },
+                    { value: 'scheduled', icon: IconCalendarTime, t: 'Randevulu', d: 'Gün ve saat seç', disabled: false },
                   ].map((o) => (
-                    <Radio.Card key={o.value} value={o.value} p="md" radius="lg" style={{ borderWidth: 2, borderColor: form.values.paymentMethod === o.value ? '#57a85b' : undefined }}>
-                      <Group wrap="nowrap">
-                        <Radio.Indicator color="forest" />
-                        <o.icon size={28} color="#57a85b" />
+                    <Radio.Card
+                      key={o.value}
+                      value={o.value}
+                      disabled={o.disabled}
+                      p="sm"
+                      radius="lg"
+                      style={{ borderWidth: 2, borderColor: form.values.deliveryType === o.value ? ACTIVE_BORDER : undefined, opacity: o.disabled ? 0.5 : 1 }}
+                    >
+                      <Group wrap="nowrap" gap="sm">
+                        <o.icon size={24} color={ACTIVE_BORDER} />
                         <div>
                           <Text fw={800}>{o.t}</Text>
                           <Text fz="xs" c="dimmed">
@@ -180,10 +280,129 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
                   ))}
                 </SimpleGrid>
               </Radio.Group>
+              {nowDisabled && (
+                <Text fz="xs" c="orange.8" mt={6}>
+                  {closed ? 'Şu an kapalıyız, randevulu seçin' : 'Araçla teslimat randevuludur, saat seçin'}
+                </Text>
+              )}
+
+              {form.values.deliveryType === 'scheduled' && (
+                <Stack gap="xs" mt="md">
+                  {!slotInfo ? (
+                    <Loader size="sm" color="forest" />
+                  ) : (
+                    <>
+                      <Chip.Group multiple={false} value={activeDay ?? ''} onChange={(v) => setDay(v as string)}>
+                        <Group gap="xs">
+                          {days.map((d) => (
+                            <Chip key={d.date} value={d.date} color="forest" variant="light" radius="md">
+                              {dayText(d)}
+                            </Chip>
+                          ))}
+                        </Group>
+                      </Chip.Group>
+                      {daySlots.length === 0 ? (
+                        <Text fz="sm" c="dimmed">
+                          Bu gün için boş saat kalmadı.
+                        </Text>
+                      ) : (
+                        <Chip.Group
+                          multiple={false}
+                          value={form.values.slotDate === activeDay ? form.values.slotLabel : ''}
+                          onChange={(v) => {
+                            form.setValues({ slotDate: activeDay ?? '', slotLabel: v as string })
+                            form.clearFieldError('slotLabel')
+                            form.clearFieldError('deliveryType')
+                          }}
+                        >
+                          <Group gap="xs">
+                            {daySlots.map((s) => (
+                              <Chip key={s.label} value={s.label} disabled={s.remaining <= 0} color="forest" radius="md">
+                                {s.label.replace('-', '–')}
+                                {s.remaining <= 0 ? ' · Dolu' : ''}
+                              </Chip>
+                            ))}
+                          </Group>
+                        </Chip.Group>
+                      )}
+                    </>
+                  )}
+                </Stack>
+              )}
+              {slotError && (
+                <Text fz="xs" c="red" mt={6}>
+                  {slotError}
+                </Text>
+              )}
+
+              <Group mt="md" gap="lg">
+                <Checkbox color="forest" label="Temassız teslimat" {...form.getInputProps('contactless', { type: 'checkbox' })} />
+                <Checkbox color="forest" label="Zili çalmayın" {...form.getInputProps('dontRingBell', { type: 'checkbox' })} />
+              </Group>
+            </Paper>
+
+            <Paper p="lg" withBorder>
+              <Title order={4} c="forest.8" mb="md">
+                4. Ödeme ve tercihler
+              </Title>
+              <Radio.Group {...form.getInputProps('paymentMethod')}>
+                <SimpleGrid cols={{ base: 1, sm: 2 }}>
+                  {[
+                    { value: 'cash', icon: IconCash, t: 'Kapıda Nakit', d: 'Teslimatta nakit ödeyin' },
+                    { value: 'card_on_delivery', icon: IconCreditCard, t: 'Kapıda Kredi Kartı', d: 'Kurye POS cihazı getirir' },
+                  ].map((o) => (
+                    <Radio.Card key={o.value} value={o.value} p="md" radius="lg" style={{ borderWidth: 2, borderColor: form.values.paymentMethod === o.value ? ACTIVE_BORDER : undefined }}>
+                      <Group wrap="nowrap">
+                        <Radio.Indicator color="forest" />
+                        <o.icon size={28} color={ACTIVE_BORDER} />
+                        <div>
+                          <Text fw={800}>{o.t}</Text>
+                          <Text fz="xs" c="dimmed">
+                            {o.d}
+                          </Text>
+                        </div>
+                      </Group>
+                    </Radio.Card>
+                  ))}
+                </SimpleGrid>
+              </Radio.Group>
+              {isCash && (
+                <NumberInput
+                  mt="sm"
+                  maw={280}
+                  label="Kaç TL'nin üstünü getirelim?"
+                  placeholder="Örn. 1000 (isteğe bağlı)"
+                  suffix=" ₺"
+                  min={0}
+                  allowNegative={false}
+                  thousandSeparator="."
+                  decimalSeparator=","
+                  {...form.getInputProps('cashChangeFor')}
+                />
+              )}
               <Text fz="xs" c="dimmed" mt="sm">
                 <IconLock size={12} /> Online kart bilgisi alınmaz; ödemeyi ürünleri teslim alırken yaparsınız.
               </Text>
-              <Textarea mt="md" label="Sipariş notu (isteğe bağlı)" placeholder="Örn. domatesler salkım olmasın, zili çalmayın" autosize minRows={2} {...form.getInputProps('note')} />
+
+              <Text fw={700} fz="sm" mt="lg" mb={6}>
+                Bir ürün yoksa?
+              </Text>
+              <Radio.Group value={form.values.substitutionPref} onChange={(v) => form.setFieldValue('substitutionPref', v as SubstitutionPref)}>
+                <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="xs">
+                  {(Object.entries(SUBSTITUTION_PREFS) as [SubstitutionPref, string][]).map(([value, label]) => (
+                    <Radio.Card key={value} value={value} px="sm" py={8} radius="md" style={{ borderWidth: 2, borderColor: form.values.substitutionPref === value ? ACTIVE_BORDER : undefined }}>
+                      <Group wrap="nowrap" gap={8}>
+                        <Radio.Indicator color="forest" size="xs" />
+                        <Text fz="sm" fw={600}>
+                          {label}
+                        </Text>
+                      </Group>
+                    </Radio.Card>
+                  ))}
+                </SimpleGrid>
+              </Radio.Group>
+
+              <Textarea mt="md" label="Sipariş notu (isteğe bağlı)" placeholder="Örn. domatesler salkım olmasın" autosize minRows={2} {...form.getInputProps('note')} />
             </Paper>
           </Stack>
         </Grid.Col>
@@ -202,12 +421,22 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
                 Şu an sipariş alamıyoruz.
               </Alert>
             )}
+            <Checkbox
+              color="forest"
+              size="xs"
+              label={
+                <Text fz={12}>
+                  <LinkAnchor href="/sayfa/mesafeli-satis-sozlesmesi" target="_blank" fz={12}>
+                    Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi
+                  </LinkAnchor>
+                  ’ni okudum, kabul ediyorum
+                </Text>
+              }
+              {...form.getInputProps('contractAccepted', { type: 'checkbox' })}
+            />
             <Button type="submit" size="lg" fullWidth loading={submitting} disabled={quote.belowMinimum || !acceptingOrders} color="forest">
               Siparişi Onayla
             </Button>
-            <Text fz={11} c="dimmed" ta="center">
-              Siparişi onaylayarak <LinkAnchor href="/sayfa/mesafeli-satis-sozlesmesi" fz={11}>Mesafeli Satış Sözleşmesi</LinkAnchor>’ni kabul etmiş olursunuz.
-            </Text>
           </OrderSummary>
         </Grid.Col>
       </Grid>

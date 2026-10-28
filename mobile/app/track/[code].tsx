@@ -3,10 +3,11 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { DEFAULT_STORE_LOCATION, ORDER_STATUSES, PAYMENT_METHODS } from '@shared/constants';
+import { DEFAULT_STORE_LOCATION, MONTHS, ORDER_STATUSES, PAYMENT_METHODS, WEIGHED_TOLERANCE_PERCENT } from '@shared/constants';
 
 import { trackOrder } from '@/api/orders';
 import type { TrackingInfo } from '@/api/types';
+import { RateBox } from '@/components/RateBox';
 import { StatusStepper } from '@/components/StatusStepper';
 import { TrackingMap } from '@/components/TrackingMap';
 import { VehicleBadge } from '@/components/VehicleBadge';
@@ -16,6 +17,13 @@ import { colors, font, radius, spacing } from '@/theme';
 import { formatDateTime, formatTL, formatTime } from '@/utils/format';
 
 const POLL_MS = 10_000;
+
+// "2026-10-28" → "28 Ekim"
+const slotDay = (ymd?: string | null) => {
+  if (!ymd) return '';
+  const [, m, d] = ymd.split('-').map(Number);
+  return `${d} ${MONTHS[m - 1] ?? ''}`;
+};
 
 export default function TrackingScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
@@ -53,10 +61,17 @@ export default function TrackingScreen() {
     lng: info.store?.lng ?? DEFAULT_STORE_LOCATION.lng,
   };
   const courierLoc = info.courier?.location?.lat && info.courier.location.lng ? { lat: info.courier.location.lat, lng: info.courier.location.lng } : null;
-  const eta =
-    info.status !== 'delivered' && info.status !== 'cancelled' && info.estimatedMinutes
-      ? formatTime(new Date(new Date(info.createdAt).getTime() + info.estimatedMinutes * 60_000).toISOString())
-      : null;
+  const scheduled = info.deliveryType === 'scheduled' && info.slotLabel;
+  const open = info.status !== 'delivered' && info.status !== 'cancelled';
+  const eta = !open
+    ? null
+    : scheduled
+      ? `${slotDay(info.slotDate)} ${info.slotLabel!.replace('-', '–')}`
+      : info.estimatedMinutes
+        ? formatTime(new Date(new Date(info.createdAt).getTime() + info.estimatedMinutes * 60_000).toISOString())
+        : null;
+  // Kapıda kesinleşen tutar farklıysa göster
+  const finalDiffers = info.finalTotal != null && info.finalTotal !== info.total;
 
   return (
     <ScrollView
@@ -78,7 +93,7 @@ export default function TrackingScreen() {
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={styles.statusLabel}>Sipariş durumu</Text>
           <Text style={styles.statusText}>{ORDER_STATUSES[info.status]}</Text>
-          {eta ? <Text style={styles.eta}>Tahmini teslim: {eta}</Text> : null}
+          {eta ? <Text style={styles.eta}>{scheduled ? 'Randevu' : 'Tahmini teslim'}: {eta}</Text> : null}
           {info.status === 'delivered' && info.deliveredAt ? (
             <Text style={styles.eta}>Teslim: {formatDateTime(info.deliveredAt)}</Text>
           ) : null}
@@ -124,15 +139,29 @@ export default function TrackingScreen() {
         {info.neighborhood ? <Row label="Mahalle" value={info.neighborhood} /> : null}
         <Row label="Ürün sayısı" value={`${info.itemCount} kalem`} />
         <Row label="Ödeme" value={PAYMENT_METHODS[info.paymentMethod] ?? info.paymentMethod} />
-        <Row label="Toplam" value={formatTL(info.total)} bold />
+        {finalDiffers ? (
+          <>
+            <Row label="Sipariş tutarı" value={formatTL(info.total)} />
+            <Row label="Kesin tutar" value={formatTL(info.finalTotal!)} bold valueColor={colors.forestDark} />
+            <Text style={font.tiny}>Tartılı ürünlerin gerçek gramajı / teslim edilmeyen ürünlere göre güncellendi.</Text>
+          </>
+        ) : (
+          <>
+            <Row label={info.hasWeighed ? 'Tahmini tutar' : 'Toplam'} value={formatTL(info.total)} bold />
+            {info.hasWeighed && info.status !== 'delivered' ? (
+              <Text style={font.tiny}>Tartılı ürünlerde tutar kapıda ±%{WEIGHED_TOLERANCE_PERCENT} değişebilir.</Text>
+            ) : null}
+          </>
+        )}
       </Card>
+      {info.status === 'delivered' ? <RateBox code={info.trackingCode} rated={info.rated} initialRating={info.rating} /> : null}
       {active ? <Text style={[font.tiny, { textAlign: 'center' }]}>Bu sayfa her 10 saniyede bir otomatik yenilenir.</Text> : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  statusCard: { backgroundColor: colors.mint, borderRadius: radius.xl, padding: spacing.xl, flexDirection: 'row', alignItems: 'center' },
+  statusCard: { backgroundColor: colors.mint, borderWidth: 1.5, borderColor: colors.lime, borderRadius: radius.xl, padding: spacing.xl, flexDirection: 'row', alignItems: 'center' },
   statusLabel: { color: colors.muted, fontSize: 13 },
   statusText: { color: colors.forestDark, fontSize: 24, fontWeight: '900' },
   eta: { color: colors.leaf, fontWeight: '700', fontSize: 13 },

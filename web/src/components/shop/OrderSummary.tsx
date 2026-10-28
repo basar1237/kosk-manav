@@ -4,8 +4,8 @@ import { Alert, Badge, Divider, Group, Paper, Progress, Stack, Text } from '@man
 import { IconMotorbike, IconTruck } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 
-import { DELIVERY_VEHICLES } from '@/shared/constants'
-import { formatTL, type Quote } from '@/shared/pricing'
+import { DELIVERY_VEHICLES, WEIGHED_TOLERANCE_PERCENT } from '@/shared/constants'
+import { formatTL, isWeighedLine, type Quote } from '@/shared/pricing'
 
 // Sepet ve ödeme sayfasında ortak tutar özeti
 export function OrderSummary({ quote, children, freeThreshold }: { quote: Quote; children?: ReactNode; freeThreshold?: number }) {
@@ -14,6 +14,7 @@ export function OrderSummary({ quote, children, freeThreshold }: { quote: Quote;
   const paid = quote.subtotal - quote.discount
   const progress = Math.min(100, (paid / (paid + quote.amountToFreeDelivery || 1)) * 100)
   void freeThreshold
+  const hasWeighed = quote.lines.some(isWeighedLine)
   return (
     <Paper p="lg" withBorder style={{ position: 'sticky', top: 150 }} shadow="sm">
       <Stack gap="sm">
@@ -59,12 +60,17 @@ export function OrderSummary({ quote, children, freeThreshold }: { quote: Quote;
         <Divider />
         <Group justify="space-between">
           <Text fw={900} fz="xl">
-            Toplam
+            {hasWeighed ? 'Tahmini toplam' : 'Toplam'}
           </Text>
           <Text fw={900} fz="xl" c="forest.8">
             {formatTL(quote.total)}
           </Text>
         </Group>
+        {hasWeighed && (
+          <Text fz="xs" c="dimmed" mt={-6}>
+            Tartılı ürünlerde tutar kapıda ±%{WEIGHED_TOLERANCE_PERCENT} değişebilir
+          </Text>
+        )}
         {quote.belowMinimum && (
           <Alert color="orange" variant="light" p="xs">
             Minimum sipariş tutarı {formatTL(quote.minOrderAmount)}. {formatTL(quote.minOrderAmount - quote.subtotal)} daha ekleyin.

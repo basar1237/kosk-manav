@@ -9,6 +9,7 @@ import { MONTHS } from '@shared/constants';
 import { fetchProduct } from '@/api/catalog';
 import type { Category, Product } from '@/api/types';
 import { EmojiTile } from '@/components/EmojiTile';
+import { FavoriteButton } from '@/components/FavoriteButton';
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { Badge, Button, Card, EmptyState } from '@/components/ui';
 import { useCart } from '@/store/cart';
@@ -55,8 +56,8 @@ export default function ProductScreen() {
         <View style={styles.body}>
           <View style={styles.badges}>
             {category ? <Badge label={`${category.emoji ?? ''} ${category.name}`.trim()} /> : null}
-            {hasDiscount(product) ? <Badge label={`%${discountPercent(product)} indirim`} tone="danger" /> : null}
-            {isSeasonalNow(product) ? <Badge label="Mevsiminde" tone="lime" icon="sunny-outline" /> : null}
+            {hasDiscount(product) ? <Badge label={`%${discountPercent(product)} indirim`} tone="tomato" /> : null}
+            {isSeasonalNow(product) ? <Badge label="Mevsiminde" tone="sun" icon="sunny-outline" /> : null}
             {product.badge ? <Badge label={product.badge} tone="forest" /> : null}
           </View>
 
@@ -112,6 +113,7 @@ export default function ProductScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
+        <FavoriteButton productId={product.id} variant="detail" />
         {inCart ? (
           <>
             <View style={{ flex: 1 }}>

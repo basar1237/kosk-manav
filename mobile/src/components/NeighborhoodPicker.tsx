@@ -15,7 +15,7 @@ export function NeighborhoodPicker({ value, options, onChange, error, label = 'M
     <View style={{ gap: 6 }}>
       <Text style={styles.label}>{label}</Text>
       <Pressable onPress={() => setOpen(true)} style={[styles.field, error ? { borderColor: colors.danger } : null]}>
-        <Text style={[font.body, !value && { color: '#94a39b' }]}>{value || 'Mahalle seçin'}</Text>
+        <Text style={[font.body, !value && { color: colors.placeholder }]}>{value || 'Mahalle seçin'}</Text>
         <Ionicons name="chevron-down" size={18} color={colors.muted} />
       </Pressable>
       {error ? <Text style={{ color: colors.danger, fontSize: 12 }}>{error}</Text> : null}

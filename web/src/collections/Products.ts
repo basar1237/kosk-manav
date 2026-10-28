@@ -53,6 +53,22 @@ export const Products: CollectionConfig = {
                 { name: 'origin', label: 'Menşei', type: 'text', defaultValue: 'Osmaniye' },
               ],
             },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'isWeighed',
+                  label: 'Tartılı ürün (kapıda tutar değişebilir)',
+                  type: 'checkbox',
+                  admin: { description: 'Boş bırakılırsa birimi kg olan ürünler tartılı sayılır.' },
+                  hooks: {
+                    // Seçilmemişse birime göre varsayılan: kg → tartılı
+                    beforeChange: [({ value, siblingData }) => (typeof value === 'boolean' ? value : siblingData?.unit === 'kg')],
+                  },
+                },
+                { name: 'approxNote', label: 'Yaklaşık gramaj notu', type: 'text', admin: { placeholder: '1 adet ≈ 250 g' } },
+              ],
+            },
             { name: 'emoji', label: 'Emoji (görsel yoksa)', type: 'text', defaultValue: '🥬' },
             { name: 'images', label: 'Görseller', type: 'upload', relationTo: 'media', hasMany: true },
             { name: 'description', label: 'Açıklama', type: 'textarea' },

@@ -14,6 +14,9 @@ export type PricingLine = {
   quantity: number
   weightPerUnitKg?: number | null
   bulkTiers?: BulkTier[] | null
+  // Tartılı ürün: kapıda gerçek gramaja göre tutar değişebilir (boşsa birim kg ise tartılı sayılır)
+  isWeighed?: boolean | null
+  approxNote?: string | null
 }
 
 export type PricingSettings = {
@@ -145,6 +148,27 @@ export function computeQuote(
     belowMinimum: subtotal < settings.minOrderAmount,
     amountToFreeDelivery: round2(amountToFreeDelivery),
   }
+}
+
+export const isWeighedLine = (line: { unit: string; isWeighed?: boolean | null }) => line.isWeighed ?? line.unit === 'kg'
+
+export type DeliveredLine = {
+  quantity: number
+  unitPrice: number
+  deliveredQty?: number | null
+  removed?: boolean | null
+}
+
+/**
+ * Kapıda kesinleşen tutar: teslim edilen miktar (yoksa sipariş miktarı) × aynı birim fiyat,
+ * çıkarılan kalemler hariç. İndirim yeni ara toplamı aşamaz; teslimat ücreti aynen kalır.
+ */
+export function computeFinalTotal(items: DeliveredLine[], discount = 0, deliveryFee = 0) {
+  const subtotal = round2(
+    items.filter((i) => !i.removed).reduce((s, i) => s + round2(Number(i.unitPrice) * Number(i.deliveredQty ?? i.quantity)), 0),
+  )
+  const finalDiscount = round2(Math.min(Math.max(0, discount), subtotal))
+  return { subtotal, discount: finalDiscount, total: round2(subtotal - finalDiscount + Math.max(0, deliveryFee)) }
 }
 
 // Bu ay mevsiminde mi? (seasonMonths: 1..12 string dizisi)

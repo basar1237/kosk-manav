@@ -111,9 +111,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'site-settings': SiteSetting;
+    'company-info': CompanyInfo;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'company-info': CompanyInfoSelect<false> | CompanyInfoSelect<true>;
   };
   locale: null;
   widgets: {
@@ -190,6 +192,7 @@ export interface Order {
   status: 'pending' | 'confirmed' | 'preparing' | 'on_the_way' | 'delivered' | 'cancelled';
   courier?: (number | null) | Courier;
   deliveryVehicle?: ('motor' | 'car') | null;
+  substitutionPref?: ('call' | 'similar' | 'remove') | null;
   customer?: (number | null) | Customer;
   customerName: string;
   phone: string;
@@ -198,6 +201,13 @@ export interface Order {
   address: string;
   directions?: string | null;
   note?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  deliveryType?: ('now' | 'scheduled') | null;
+  slotDate?: string | null;
+  slotLabel?: string | null;
+  contactless?: boolean | null;
+  dontRingBell?: boolean | null;
   items: {
     product?: (number | null) | Product;
     name: string;
@@ -206,16 +216,27 @@ export interface Order {
     unitPrice: number;
     lineTotal: number;
     bulkApplied?: boolean | null;
+    isWeighed?: boolean | null;
+    /**
+     * Boşsa sipariş miktarı geçerli
+     */
+    deliveredQty?: number | null;
+    removed?: boolean | null;
     id?: string | null;
   }[];
   subtotal: number;
   discount?: number | null;
   deliveryFee?: number | null;
   total: number;
+  /**
+   * Kapıda düzenlenen miktarlara göre otomatik hesaplanır
+   */
+  finalTotal?: number | null;
   discountLabel?: string | null;
   couponCode?: string | null;
   totalWeightKg?: number | null;
   paymentMethod: 'cash' | 'card_on_delivery';
+  cashChangeFor?: number | null;
   source?: ('web' | 'app' | 'phone') | null;
   statusHistory?:
     | {
@@ -224,6 +245,12 @@ export interface Order {
         id?: string | null;
       }[]
     | null;
+  rating?: number | null;
+  issueType?: ('missing' | 'spoiled' | 'wrong' | 'late' | 'other') | null;
+  ratedAt?: string | null;
+  ratingComment?: string | null;
+  issueNote?: string | null;
+  contractAcceptedAt?: string | null;
   deliveredAt?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -275,6 +302,7 @@ export interface Customer {
   phone?: string | null;
   discountPercent?: number | null;
   marketingConsent?: boolean | null;
+  favorites?: (number | Product)[] | null;
   addresses?:
     | {
         title: string;
@@ -317,6 +345,11 @@ export interface Product {
   unit: 'kg' | 'adet' | 'demet' | 'kasa' | 'paket';
   weightPerUnitKg?: number | null;
   origin?: string | null;
+  /**
+   * Boş bırakılırsa birimi kg olan ürünler tartılı sayılır.
+   */
+  isWeighed?: boolean | null;
+  approxNote?: string | null;
   emoji?: string | null;
   images?: (number | Media)[] | null;
   description?: string | null;
@@ -695,6 +728,7 @@ export interface OrdersSelect<T extends boolean = true> {
   status?: T;
   courier?: T;
   deliveryVehicle?: T;
+  substitutionPref?: T;
   customer?: T;
   customerName?: T;
   phone?: T;
@@ -703,6 +737,13 @@ export interface OrdersSelect<T extends boolean = true> {
   address?: T;
   directions?: T;
   note?: T;
+  lat?: T;
+  lng?: T;
+  deliveryType?: T;
+  slotDate?: T;
+  slotLabel?: T;
+  contactless?: T;
+  dontRingBell?: T;
   items?:
     | T
     | {
@@ -713,16 +754,21 @@ export interface OrdersSelect<T extends boolean = true> {
         unitPrice?: T;
         lineTotal?: T;
         bulkApplied?: T;
+        isWeighed?: T;
+        deliveredQty?: T;
+        removed?: T;
         id?: T;
       };
   subtotal?: T;
   discount?: T;
   deliveryFee?: T;
   total?: T;
+  finalTotal?: T;
   discountLabel?: T;
   couponCode?: T;
   totalWeightKg?: T;
   paymentMethod?: T;
+  cashChangeFor?: T;
   source?: T;
   statusHistory?:
     | T
@@ -731,6 +777,12 @@ export interface OrdersSelect<T extends boolean = true> {
         at?: T;
         id?: T;
       };
+  rating?: T;
+  issueType?: T;
+  ratedAt?: T;
+  ratingComment?: T;
+  issueNote?: T;
+  contractAcceptedAt?: T;
   deliveredAt?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -747,6 +799,8 @@ export interface ProductsSelect<T extends boolean = true> {
   unit?: T;
   weightPerUnitKg?: T;
   origin?: T;
+  isWeighed?: T;
+  approxNote?: T;
   emoji?: T;
   images?: T;
   description?: T;
@@ -978,6 +1032,7 @@ export interface CustomersSelect<T extends boolean = true> {
   phone?: T;
   discountPercent?: T;
   marketingConsent?: T;
+  favorites?: T;
   addresses?:
     | T
     | {
@@ -1119,12 +1174,58 @@ export interface SiteSetting {
    */
   autoAssignCourier?: boolean | null;
   acceptingOrders?: boolean | null;
+  /**
+   * Kapanış açılıştan erkense gece yarısını geçer (07:00 – 01:00). Listede olmayan gün kapalı sayılır. Saatler Türkiye saatidir.
+   */
+  openingHours?:
+    | {
+        day: '0' | '1' | '2' | '3' | '4' | '5' | '6';
+        open: string;
+        close: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Müşteri bugün veya yarın için bu aralıklardan birini seçer. Kapasite = o aralığa alınacak en fazla sipariş.
+   */
+  slots?:
+    | {
+        start: string;
+        end: string;
+        capacity: number;
+        id?: string | null;
+      }[]
+    | null;
+  sameDayCutoffMinutes?: number | null;
   orderNotificationEmails?:
     | {
         email: string;
         id?: string | null;
       }[]
     | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "company-info".
+ */
+export interface CompanyInfo {
+  id: number;
+  /**
+   * Şahıs şirketiyse ad soyad, aksi halde ticari ünvan.
+   */
+  legalName?: string | null;
+  taxOffice?: string | null;
+  taxNo?: string | null;
+  mersisNo?: string | null;
+  kepAddress?: string | null;
+  address?: string | null;
+  etbisQrImage?: (number | null) | Media;
+  /**
+   * ETBİS kaydından verilen karekod bağlantısı.
+   */
+  etbisUrl?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1178,12 +1279,46 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   avgDeliveryMinutes?: T;
   autoAssignCourier?: T;
   acceptingOrders?: T;
+  openingHours?:
+    | T
+    | {
+        day?: T;
+        open?: T;
+        close?: T;
+        id?: T;
+      };
+  slots?:
+    | T
+    | {
+        start?: T;
+        end?: T;
+        capacity?: T;
+        id?: T;
+      };
+  sameDayCutoffMinutes?: T;
   orderNotificationEmails?:
     | T
     | {
         email?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "company-info_select".
+ */
+export interface CompanyInfoSelect<T extends boolean = true> {
+  legalName?: T;
+  taxOffice?: T;
+  taxNo?: T;
+  mersisNo?: T;
+  kepAddress?: T;
+  address?: T;
+  etbisQrImage?: T;
+  etbisUrl?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -30,6 +30,7 @@ export const Customers: CollectionConfig = {
       access: { create: adminFieldOnly, update: adminFieldOnly },
     },
     { name: 'marketingConsent', label: 'Kampanya bildirimi izni', type: 'checkbox', defaultValue: false },
+    { name: 'favorites', label: 'Favori ürünler', type: 'relationship', relationTo: 'products', hasMany: true },
     {
       name: 'addresses',
       label: 'Adresler',

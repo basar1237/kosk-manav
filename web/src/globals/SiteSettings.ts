@@ -2,8 +2,11 @@ import type { GlobalConfig } from 'payload'
 
 import { adminOnly, anyone } from '../access'
 import { revalidateGlobal } from '../lib/revalidate'
-import { DEFAULT_NEIGHBORHOODS, DEFAULT_STORE_LOCATION } from '../shared/constants'
+import { DEFAULT_NEIGHBORHOODS, DEFAULT_STORE_LOCATION, WEEKDAYS } from '../shared/constants'
 import { DEFAULT_PRICING } from '../shared/pricing'
+import { DEFAULT_OPENING_HOURS, DEFAULT_SAME_DAY_CUTOFF_MINUTES, DEFAULT_SLOTS, HHMM_RE } from '../shared/schedule'
+
+const hhmm = (v: unknown) => (typeof v === 'string' && HHMM_RE.test(v.trim()) ? true : 'SS:DD biçiminde yazın (örn. 07:00)')
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
@@ -109,6 +112,55 @@ export const SiteSettings: GlobalConfig = {
               admin: { description: 'Çevrimiçi + araç tipi uygun + en az işi olan + dükkâna en yakın kurye seçilir. Uygun kurye yoksa ilk çevrimiçi olana verilir.' },
             },
             { name: 'acceptingOrders', label: 'Sipariş alımı açık', type: 'checkbox', defaultValue: true },
+          ],
+        },
+        {
+          label: 'Saatler & Randevu',
+          fields: [
+            {
+              name: 'openingHours',
+              label: 'Çalışma saatleri',
+              type: 'array',
+              defaultValue: DEFAULT_OPENING_HOURS,
+              admin: {
+                description: 'Kapanış açılıştan erkense gece yarısını geçer (07:00 – 01:00). Listede olmayan gün kapalı sayılır. Saatler Türkiye saatidir.',
+                initCollapsed: true,
+              },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'day', label: 'Gün', type: 'select', required: true, options: WEEKDAYS.map((label, i) => ({ label, value: String(i) })) },
+                    { name: 'open', label: 'Açılış', type: 'text', required: true, defaultValue: '07:00', validate: hhmm },
+                    { name: 'close', label: 'Kapanış', type: 'text', required: true, defaultValue: '01:00', validate: hhmm },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'slots',
+              label: 'Randevulu teslimat aralıkları',
+              type: 'array',
+              defaultValue: DEFAULT_SLOTS,
+              admin: { description: 'Müşteri bugün veya yarın için bu aralıklardan birini seçer. Kapasite = o aralığa alınacak en fazla sipariş.' },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'start', label: 'Başlangıç', type: 'text', required: true, validate: hhmm },
+                    { name: 'end', label: 'Bitiş', type: 'text', required: true, validate: hhmm },
+                    { name: 'capacity', label: 'Kapasite', type: 'number', required: true, min: 0, defaultValue: 10 },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'sameDayCutoffMinutes',
+              label: 'Aynı gün randevu için en az kaç dk önceden (dk)',
+              type: 'number',
+              min: 0,
+              defaultValue: DEFAULT_SAME_DAY_CUTOFF_MINUTES,
+            },
           ],
         },
         {

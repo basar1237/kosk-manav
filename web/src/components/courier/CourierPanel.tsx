@@ -7,9 +7,11 @@ import {
   Box,
   Button,
   Center,
+  Collapse,
   Group,
   Loader,
   Modal,
+  NumberInput,
   Paper,
   PasswordInput,
   Stack,
@@ -22,7 +24,10 @@ import {
 import { useForm } from '@mantine/form'
 import { notifications } from '@mantine/notifications'
 import {
+  IconAdjustments,
   IconAlertCircle,
+  IconBellOff,
+  IconCalendarTime,
   IconCar,
   IconCash,
   IconCircleCheck,
@@ -34,14 +39,15 @@ import {
   IconPhone,
   IconRefresh,
   IconRoute,
+  IconHandOff,
 } from '@tabler/icons-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { StatusBadge } from '@/components/account/StatusBadge'
 import { useAuth } from '@/components/auth/AuthProvider'
 import type { Courier, Order } from '@/payload-types'
-import { PAYMENT_METHODS, type PaymentMethod } from '@/shared/constants'
-import { formatTL } from '@/shared/pricing'
+import { PAYMENT_METHODS, SUBSTITUTION_PREFS, UNITS, type PaymentMethod, type SubstitutionPref, type Unit } from '@/shared/constants'
+import { computeFinalTotal, formatTL } from '@/shared/pricing'
 
 const SEND_EVERY_MS = 10_000
 const REFRESH_EVERY_MS = 20_000
@@ -117,7 +123,7 @@ function CourierLogin({ onLogin }: { onLogin: (c: Courier) => void }) {
     <Paper p={{ base: 'lg', sm: 36 }} withBorder shadow="sm" maw={440} mx="auto" w="100%">
       <Stack gap={4} mb="lg" align="center" ta="center">
         <ThemeIcon size={64} radius="xl" color="lime">
-          <IconMotorbike size={36} color="#3f8a44" />
+          <IconMotorbike size={36} color="#1f7f39" />
         </ThemeIcon>
         <Title order={2} c="forest.8" fz={24} mt="xs">
           Kurye Girişi
@@ -309,7 +315,7 @@ function Dashboard({ courier, onLogout }: { courier: Courier; onLogout: () => vo
         <Group justify="space-between" wrap="nowrap">
           <Group wrap="nowrap" gap="sm">
             <ThemeIcon size={52} radius="xl" color="lime">
-              <VehicleIcon size={30} color="#3f8a44" />
+              <VehicleIcon size={30} color="#1f7f39" />
             </ThemeIcon>
             <div>
               <Text fw={900} c="white" fz="lg" lh={1.2}>
@@ -393,7 +399,7 @@ function Dashboard({ courier, onLogout }: { courier: Courier; onLogout: () => vo
           </Text>
         </Paper>
       ) : (
-        orders.map((o) => <OrderCard key={o.id} order={o} onAction={(status) => setConfirm({ order: o, status })} />)
+        orders.map((o) => <OrderCard key={o.id} order={o} onAction={(status) => setConfirm({ order: o, status })} onSaved={load} />)
       )}
 
       <Modal
@@ -409,7 +415,7 @@ function Dashboard({ courier, onLogout }: { courier: Courier; onLogout: () => vo
               <b>#{confirm.order.orderNumber}</b> — {confirm.order.customerName}
               <br />
               {confirm.status === 'delivered'
-                ? `Ürünleri teslim edip ${formatTL(confirm.order.total)} tahsil ettiğinizi onaylıyor musunuz?`
+                ? `Ürünleri teslim edip ${formatTL(confirm.order.finalTotal ?? confirm.order.total)} tahsil ettiğinizi onaylıyor musunuz?`
                 : 'Müşteriye siparişinin yola çıktığı bildirilecek.'}
             </Text>
             <Group grow>
@@ -427,10 +433,123 @@ function Dashboard({ courier, onLogout }: { courier: Courier; onLogout: () => vo
   )
 }
 
-function OrderCard({ order: o, onAction }: { order: Order; onAction: (s: 'on_the_way' | 'delivered') => void }) {
+type AdjustRow = { id: string; deliveredQty: number | null; removed: boolean }
+const rowsOf = (o: Order): AdjustRow[] => (o.items ?? []).map((i) => ({ id: String(i.id), deliveredQty: i.deliveredQty ?? null, removed: Boolean(i.removed) }))
+const unitLabel = (u: string) => UNITS[u as Unit]?.label ?? u
+
+// Kapıda düzenle: tartılı ürünlerin gerçek miktarı ve müşterinin almadığı / olmayan ürünler
+function DoorAdjust({ order, onSaved }: { order: Order; onSaved: () => Promise<void> | void }) {
+  const [open, setOpen] = useState(false)
+  const [rows, setRows] = useState<AdjustRow[]>(() => rowsOf(order))
+  const [saving, setSaving] = useState(false)
+  const items = order.items ?? []
+  const patch = (id: string, p: Partial<AdjustRow>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...p } : r)))
+  const preview = computeFinalTotal(
+    items.map((i) => {
+      const r = rows.find((x) => x.id === String(i.id))
+      return { quantity: i.quantity, unitPrice: i.unitPrice, deliveredQty: r?.deliveredQty, removed: r?.removed }
+    }),
+    order.discount ?? 0,
+    order.deliveryFee ?? 0,
+  ).total
+
+  const toggle = () => {
+    if (!open) setRows(rowsOf(order))
+    setOpen((v) => !v)
+  }
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      const res = await fetch('/api/orders/courier-adjust', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: order.id, items: rows }),
+      })
+      const j = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(j?.error || 'Kaydedilemedi')
+      notifications.show({ color: 'forest', title: 'Kaydedildi', message: `Tahsil edilecek: ${formatTL(j.finalTotal)}` })
+      setOpen(false)
+      await onSaved()
+    } catch (e) {
+      notifications.show({ color: 'red', title: 'Kaydedilemedi', message: (e as Error).message })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Box mt="sm">
+      <Button variant="light" color="gray" size="sm" fullWidth leftSection={<IconAdjustments size={18} />} onClick={toggle}>
+        Kapıda düzenle
+      </Button>
+      <Collapse in={open}>
+        <Stack gap={8} mt="sm">
+          {items.map((i) => {
+            const r = rows.find((x) => x.id === String(i.id))
+            if (!r) return null
+            const isKg = i.unit === 'kg'
+            return (
+              <Group key={r.id} wrap="nowrap" gap="xs" p={8} style={{ background: r.removed ? '#fff1f1' : '#f7faf8', borderRadius: 10 }}>
+                <Box style={{ flex: 1, minWidth: 0 }}>
+                  <Text fw={700} fz="sm" lineClamp={1} td={r.removed ? 'line-through' : undefined}>
+                    {i.name} {i.isWeighed && <Badge size="xs" color="yellow" variant="light">tartılı</Badge>}
+                  </Text>
+                  <Text fz="xs" c="dimmed">
+                    Sipariş: {i.quantity.toLocaleString('tr-TR')} {unitLabel(i.unit)}
+                  </Text>
+                </Box>
+                <NumberInput
+                  w={110}
+                  size="sm"
+                  min={0}
+                  step={isKg ? 0.05 : 1}
+                  decimalScale={isKg ? 3 : 0}
+                  decimalSeparator=","
+                  allowNegative={false}
+                  placeholder={String(i.quantity).replace('.', ',')}
+                  rightSection={<Text fz={11} c="dimmed">{unitLabel(i.unit)}</Text>}
+                  rightSectionWidth={40}
+                  disabled={r.removed}
+                  value={r.deliveredQty ?? ''}
+                  onChange={(v) => patch(r.id, { deliveredQty: v === '' || v == null ? null : Number(v) })}
+                  aria-label={`${i.name} gerçek miktar`}
+                />
+                <Button size="sm" px={10} color="red" variant={r.removed ? 'filled' : 'default'} onClick={() => patch(r.id, { removed: !r.removed })}>
+                  Almadı/Yok
+                </Button>
+              </Group>
+            )
+          })}
+          <Group justify="space-between" mt={4}>
+            <Text fw={800}>Yeni tutar: {formatTL(preview)}</Text>
+            <Button color="forest" loading={saving} onClick={save}>
+              Kaydet
+            </Button>
+          </Group>
+        </Stack>
+      </Collapse>
+    </Box>
+  )
+}
+
+const slotText = (o: Order) => {
+  if (o.deliveryType !== 'scheduled' || !o.slotLabel) return null
+  const [, m, d] = (o.slotDate ?? '').slice(0, 10).split('-')
+  return `${d && m ? `${d}.${m} ` : ''}${o.slotLabel.replace('-', '–')}`
+}
+
+function OrderCard({ order: o, onAction, onSaved }: { order: Order; onAction: (s: 'on_the_way' | 'delivered') => void; onSaved: () => Promise<void> | void }) {
   const tel = (o.phone ?? '').replace(/[^\d+]/g, '')
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.address}, ${o.neighborhood}, Osmaniye`)}`
+  const mapsUrl =
+    o.lat != null && o.lng != null
+      ? `https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lng}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.address}, ${o.neighborhood}, Osmaniye`)}`
   const PayIcon = o.paymentMethod === 'card_on_delivery' ? IconCreditCard : IconCash
+  const amount = o.finalTotal ?? o.total
+  const slot = slotText(o)
+  const change = o.paymentMethod === 'cash' && o.cashChangeFor ? o.cashChangeFor : null
 
   return (
     <Paper p="md" withBorder radius="lg" style={{ borderColor: o.status === 'on_the_way' ? '#8fd14f' : 'var(--km-border)' }}>
@@ -459,7 +578,7 @@ function OrderCard({ order: o, onAction }: { order: Order; onAction: (s: 'on_the
 
       <Box mt="sm" p="sm" bg="#f7faf8" style={{ borderRadius: 12 }}>
         <Group gap={6} wrap="nowrap" align="flex-start">
-          <IconMapPin size={18} color="#57a85b" style={{ flexShrink: 0, marginTop: 2 }} />
+          <IconMapPin size={18} color="#269a45" style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
             <Text fw={800} fz="sm" c="forest.8">
               {o.neighborhood} Mah.
@@ -473,9 +592,30 @@ function OrderCard({ order: o, onAction }: { order: Order; onAction: (s: 'on_the
           </div>
         </Group>
         <Anchor href={mapsUrl} target="_blank" rel="noopener noreferrer" fz="sm" fw={700} c="forest.7" mt={6} display="inline-flex" style={{ alignItems: 'center', gap: 4 }}>
-          <IconRoute size={16} /> Haritada aç
+          <IconRoute size={16} /> Haritada aç{o.lat != null ? ' (konum pini)' : ''}
         </Anchor>
       </Box>
+
+      <Group gap={6} mt="sm">
+        {slot && (
+          <Badge size="lg" color="blue" variant="light" leftSection={<IconCalendarTime size={14} />}>
+            Randevu {slot}
+          </Badge>
+        )}
+        <Badge size="lg" color="grape" variant="light">
+          Yoksa: {SUBSTITUTION_PREFS[(o.substitutionPref ?? 'call') as SubstitutionPref]}
+        </Badge>
+        {o.contactless && (
+          <Badge size="lg" color="orange" variant="filled" leftSection={<IconHandOff size={14} />}>
+            Temassız
+          </Badge>
+        )}
+        {o.dontRingBell && (
+          <Badge size="lg" color="red" variant="filled" leftSection={<IconBellOff size={14} />}>
+            Zili çalmayın
+          </Badge>
+        )}
+      </Group>
 
       {o.note && (
         <Text fz="sm" mt="xs" c="orange.8">
@@ -487,13 +627,25 @@ function OrderCard({ order: o, onAction }: { order: Order; onAction: (s: 'on_the
         <PayIcon size={22} color="#b06d00" style={{ flexShrink: 0 }} />
         <div>
           <Text fw={900} c="#7a4b00">
-            Kapıda {formatTL(o.total)} tahsil edilecek
+            Tahsil edilecek: {formatTL(amount)}
+            {amount !== o.total && (
+              <Text span fz="xs" fw={500} c="#8a6a2a" td="line-through" ml={6}>
+                {formatTL(o.total)}
+              </Text>
+            )}
           </Text>
           <Text fz="xs" c="#8a6a2a">
             {PAYMENT_METHODS[o.paymentMethod as PaymentMethod] ?? o.paymentMethod} • {o.items?.length ?? 0} kalem ürün
           </Text>
+          {change && (
+            <Text fz="sm" fw={800} c="#7a4b00">
+              💵 {formatTL(change)} üstü getir{change > amount ? ` → para üstü ${formatTL(change - amount)}` : ''}
+            </Text>
+          )}
         </div>
       </Group>
+
+      <DoorAdjust order={o} onSaved={onSaved} />
 
       <Group grow mt="md">
         {o.status !== 'on_the_way' && (

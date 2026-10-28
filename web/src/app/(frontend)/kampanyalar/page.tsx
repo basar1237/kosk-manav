@@ -54,7 +54,7 @@ export default async function CampaignsPage() {
             </Paper>
           ))}
           {visibleCoupons.map((c) => (
-            <Paper key={c.id} p="lg" style={{ background: '#3f8a44', color: '#fff' }}>
+            <Paper key={c.id} p="lg" style={{ background: '#1f7f39', color: '#fff' }}>
               <Text fz={36}>🎟️</Text>
               <Title order={3} c="lime.4" ff="monospace">
                 {c.code}

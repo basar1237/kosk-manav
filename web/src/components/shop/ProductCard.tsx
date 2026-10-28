@@ -12,6 +12,8 @@ import { UNITS } from '@/shared/constants'
 import { formatTL } from '@/shared/pricing'
 import { useCart } from '@/store/cart'
 
+import { FavoriteButton } from './FavoriteButton'
+
 export const cartItemFrom = (p: ProductCardData) => ({
   productId: p.id,
   slug: p.slug,
@@ -77,7 +79,7 @@ function FloatingAdd({ product }: { product: ProductCardData }) {
   if (!product.inStock) return null
   if (!line) {
     return (
-      <ActionIcon size={40} radius="xl" color="forest" className="km-fab" onClick={addOne} aria-label={`${product.name} sepete ekle`}>
+      <ActionIcon size={38} radius="md" color="forest" className="km-fab" onClick={addOne} aria-label={`${product.name} sepete ekle`}>
         <IconPlus size={22} stroke={2.6} />
       </ActionIcon>
     )
@@ -101,7 +103,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   const discount = product.compareAtPrice ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0
   return (
     <div className="km-pcard">
-      <div className="km-pcard-img" style={{ ['--tile' as string]: product.categoryColor ?? '#f1f9f1' }}>
+      <div className="km-pcard-img" style={{ ['--tile' as string]: product.categoryColor ?? '#edfaf0' }}>
         <Link href={`/urun/${product.slug}`} aria-label={product.name}>
           {product.image ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -113,16 +115,17 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           )}
         </Link>
         {discount > 0 && (
-          <Badge className="km-pcard-badge" color="red" radius="sm" size="md">
+          <Badge className="km-pcard-badge" color="tomato" radius="sm" size="md">
             %{discount}
           </Badge>
         )}
         {!product.inStock && <div className="km-pcard-out">Tükendi</div>}
+        <FavoriteButton productId={product.id} name={product.name} />
         <FloatingAdd product={product} />
       </div>
       <Link href={`/urun/${product.slug}`} className="km-pcard-body">
         <Group gap={6} align="baseline" wrap="nowrap">
-          <Text fw={900} fz={17} c="forest.8">
+          <Text fw={900} fz={18} c="dark.9">
             {formatTL(product.price)}
           </Text>
           {product.compareAtPrice && (

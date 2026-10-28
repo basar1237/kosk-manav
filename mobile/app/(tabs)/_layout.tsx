@@ -14,7 +14,7 @@ export default function TabsLayout() {
         headerTitleStyle: { fontWeight: '800', color: colors.ink },
         headerShadowVisible: false,
         tabBarActiveTintColor: colors.forest,
-        tabBarInactiveTintColor: '#9aaca2',
+        tabBarInactiveTintColor: colors.inactive,
         tabBarStyle: { backgroundColor: colors.white, borderTopColor: colors.border },
         tabBarLabelStyle: { fontWeight: '700', fontSize: 11 },
         sceneStyle: { backgroundColor: colors.canvas },
@@ -40,7 +40,7 @@ export default function TabsLayout() {
         options={{
           title: 'Sepet',
           tabBarBadge: count > 0 ? count : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.leaf, color: colors.white, fontWeight: '800' },
+          tabBarBadgeStyle: { backgroundColor: colors.tomato, color: colors.white, fontWeight: '800' },
           tabBarIcon: ({ color, focused, size }) => <Ionicons name={focused ? 'basket' : 'basket-outline'} size={size} color={color as string} />,
         }}
       />

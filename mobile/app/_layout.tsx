@@ -45,6 +45,7 @@ export default function RootLayout() {
         <Stack.Screen name="auth/register" options={{ title: 'Üye Ol', presentation: 'modal' }} />
         <Stack.Screen name="addresses" options={{ title: 'Adreslerim' }} />
         <Stack.Screen name="orders" options={{ title: 'Siparişlerim' }} />
+        <Stack.Screen name="favorites" options={{ title: 'Favorilerim' }} />
         <Stack.Screen name="courier" options={{ headerShown: false }} />
       </Stack>
     </>

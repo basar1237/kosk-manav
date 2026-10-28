@@ -3,6 +3,7 @@ import { IconCash, IconMapPin, IconMotorbike, IconTruck } from '@tabler/icons-re
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
+import { FavoriteButton } from '@/components/shop/FavoriteButton'
 import { QtyControl } from '@/components/shop/ProductCard'
 import { ProductGrid, SectionHeader } from '@/components/shop/ProductGrid'
 import { LinkAnchor } from '@/components/ui/links'
@@ -50,7 +51,7 @@ export default async function ProductPage({ params }: Props) {
       </Group>
 
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing={{ base: 'lg', md: 48 }}>
-        <div className="km-card" style={{ ['--tile' as string]: card.categoryColor ?? '#f1f9f1', borderRadius: 28 }}>
+        <div className="km-card" style={{ ['--tile' as string]: card.categoryColor ?? '#edfaf0', borderRadius: 28 }}>
           <div className="km-emoji-tile" style={{ fontSize: 180 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {card.image ? <img src={card.image} alt={p.name} /> : <span aria-hidden>{card.emoji}</span>}
@@ -82,9 +83,12 @@ export default async function ProductPage({ params }: Props) {
               <IconMapPin size={16} /> Menşei: {p.origin}
             </Group>
           )}
-          <Box maw={360}>
-            <QtyControl product={card} size="lg" />
-          </Box>
+          <Group maw={420} gap="sm" wrap="nowrap">
+            <Box style={{ flex: 1 }}>
+              <QtyControl product={card} size="lg" />
+            </Box>
+            <FavoriteButton productId={card.id} name={p.name} variant="detail" />
+          </Group>
 
           {card.bulkTiers.length > 0 && (
             <Paper p="md" withBorder style={{ borderColor: '#8fd14f', background: '#f4fbe9' }}>
@@ -138,7 +142,7 @@ export default async function ProductPage({ params }: Props) {
               { i: IconCash, t: 'Kapıda ödeme', d: 'Nakit / kart' },
             ].map((x) => (
               <Paper key={x.t} p="sm" withBorder ta="center">
-                <x.i size={22} color="#57a85b" />
+                <x.i size={22} color="#269a45" />
                 <Text fw={700} fz="xs">
                   {x.t}
                 </Text>

@@ -2,7 +2,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import type { Quote } from '@shared/pricing';
+import { WEIGHED_TOLERANCE_PERCENT } from '@shared/constants';
+import { isWeighedLine, type Quote } from '@shared/pricing';
 
 import { colors, font, radius, spacing } from '@/theme';
 import { formatNumber, formatTL } from '@/utils/format';
@@ -32,6 +33,8 @@ export function FreeDeliveryProgress({ quote }: { quote: Quote }) {
 }
 
 export function QuoteSummary({ quote, loading }: { quote: Quote; loading?: boolean }) {
+  // Tartılı ürün varsa tutar kapıda kesinleşir
+  const weighed = quote.lines.some(isWeighedLine);
   return (
     <Card style={{ gap: 2 }}>
       <View style={styles.header}>
@@ -39,14 +42,22 @@ export function QuoteSummary({ quote, loading }: { quote: Quote; loading?: boole
         {loading ? <ActivityIndicator size="small" color={colors.leaf} /> : <VehicleBadge vehicle={quote.vehicle} />}
       </View>
       <Row label="Ara toplam" value={formatTL(quote.subtotal)} />
-      {quote.discount > 0 ? <Row label={quote.discountLabel || 'İndirim'} value={`-${formatTL(quote.discount)}`} valueColor={colors.leaf} /> : null}
+      {quote.discount > 0 ? <Row label={quote.discountLabel || 'İndirim'} value={`-${formatTL(quote.discount)}`} valueColor={colors.tomato} /> : null}
       <Row
         label={`Teslimat (${formatNumber(quote.totalWeightKg)} kg)`}
         value={quote.deliveryFee === 0 ? 'Ücretsiz' : formatTL(quote.deliveryFee)}
         valueColor={quote.deliveryFee === 0 ? colors.leaf : undefined}
       />
       <View style={styles.divider} />
-      <Row label="Toplam" value={formatTL(quote.total)} bold />
+      <Row label={weighed ? 'Tahmini toplam' : 'Toplam'} value={formatTL(quote.total)} bold />
+      {weighed ? (
+        <View style={styles.weighed}>
+          <Ionicons name="scale-outline" size={16} color={colors.sunText} />
+          <Text style={{ flex: 1, fontSize: 12, color: colors.sunText, fontWeight: '600' }}>
+            Tartılı ürünlerde tutar kapıda gerçek gramaja göre ±%{WEIGHED_TOLERANCE_PERCENT} değişebilir. Kesin tutarı kurye söyler.
+          </Text>
+        </View>
+      ) : null}
       {quote.vehicle === 'car' ? (
         <Text style={[font.tiny, { marginTop: 4 }]}>Ağır / toplu siparişler araçla teslim edilir.</Text>
       ) : null}
@@ -64,6 +75,7 @@ export function QuoteSummary({ quote, loading }: { quote: Quote; loading?: boole
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
+  weighed: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.sunSoft, borderRadius: radius.md, padding: spacing.md, marginTop: spacing.sm },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.sm },
   warn: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.warningSoft, borderRadius: radius.md, padding: spacing.md, marginTop: spacing.sm },
   progressBox: { backgroundColor: colors.mint, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },

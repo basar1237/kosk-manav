@@ -10,11 +10,13 @@ export const BRAND = {
 } as const
 
 export const COLORS = {
-  forest: '#66bb6a', // açık, canlı-mat yeşil (ana marka rengi)
-  forestDark: '#3f8a44',
-  leaf: '#57a85b', // bir ton koyu (hover, ikon)
+  forest: '#2fb552', // parlak taze yeşil (ana marka rengi)
+  forestDark: '#1f7f39',
+  leaf: '#269a45', // bir ton koyu (hover, ikon)
+  tomato: '#ff6200', // vurgu: indirim / kampanya
+  sun: '#ffcc00', // vurgu: mevsim rozeti
   lime: '#a8d672', // açık yeşil (vurgu)
-  mint: '#f1f9f1', // çok açık yeşil (arka plan)
+  mint: '#edfaf0', // çok açık yeşil (arka plan)
   white: '#ffffff',
   ink: '#1d2b23',
   muted: '#5c7066',
@@ -93,3 +95,32 @@ export const DEFAULT_NEIGHBORHOODS = [
 
 // Mağaza konumu (Osmaniye merkez) — CMS'ten güncellenir
 export const DEFAULT_STORE_LOCATION = { lat: 37.0742, lng: 36.2478 }
+
+// Ürün yoksa / eksikse ne yapalım?
+export const SUBSTITUTION_PREFS = {
+  call: 'Beni ara',
+  similar: 'Benzerini getir',
+  remove: 'Çıkar, tutardan düş',
+} as const
+export type SubstitutionPref = keyof typeof SUBSTITUTION_PREFS
+
+export const DELIVERY_TYPES = {
+  now: 'Hemen',
+  scheduled: 'Randevulu',
+} as const
+export type DeliveryType = keyof typeof DELIVERY_TYPES
+
+export const ISSUE_TYPES = {
+  missing: 'Eksik ürün',
+  spoiled: 'Çürük / ezik',
+  wrong: 'Yanlış ürün',
+  late: 'Geç geldi',
+  other: 'Diğer',
+} as const
+export type IssueType = keyof typeof ISSUE_TYPES
+
+// Tartılı ürünlerde kapıda tutar bu oranda değişebilir
+export const WEIGHED_TOLERANCE_PERCENT = 10
+
+// JS Date.getDay() sırası: 0 = Pazar
+export const WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'] as const

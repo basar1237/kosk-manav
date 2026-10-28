@@ -5,6 +5,7 @@ import { IconSearch } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
 
 import type { ProductCardData } from '@/lib/data'
+import { searchProducts } from '@/shared/search'
 
 import { ProductCard } from './ProductCard'
 
@@ -17,8 +18,9 @@ export function ProductBrowser({ products, initialQuery = '', showCategoryFilter
   const categories = useMemo(() => [...new Set(products.map((p) => p.categoryName).filter(Boolean))] as string[], [products])
 
   const filtered = useMemo(() => {
-    const needle = q.trim().toLocaleLowerCase('tr-TR')
-    let list = products.filter((p) => (!needle || p.name.toLocaleLowerCase('tr-TR').includes(needle)) && (cat === 'all' || p.categoryName === cat))
+    // Türkçe karakter + yazım hatası toleranslı arama; sorgu varsa alakaya göre sıralı
+    const base = q.trim() ? searchProducts(products, q, { limit: 500, extra: (p) => p.categoryName ?? '' }) : products
+    let list = base.filter((p) => cat === 'all' || p.categoryName === cat)
     if (sort === 'price-asc') list = [...list].sort((a, b) => a.price - b.price)
     if (sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
     if (sort === 'discount') list = [...list].sort((a, b) => Number(Boolean(b.compareAtPrice)) - Number(Boolean(a.compareAtPrice)))

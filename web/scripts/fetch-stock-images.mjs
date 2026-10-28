@@ -12,7 +12,7 @@ const OK_LICENSE = /^(cc0|public domain|pd|cc by(-sa)? (2\.0|2\.5|3\.0|4\.0))/i
 export const TERMS = {
   domates: 'tomatoes', 'salkim-domates': 'vine tomatoes', salatalik: 'cucumbers', 'sivri-biber': 'green peppers market',
   'kapya-biber': 'red bell peppers', patlican: 'eggplants aubergines', kabak: 'zucchini', patates: 'potatoes tubers',
-  'kuru-sogan': 'onions', havuc: 'carrots bunch', sarimsak: 'garlic bulbs', 'taze-fasulye': 'green beans pods', brokoli: 'broccoli head',
+  'kuru-sogan': 'onions', havuc: 'carrots bunch', sarimsak: 'garlic bulbs', 'taze-fasulye': 'green beans pods', brokoli: 'broccoli head', karnabahar: 'cauliflower head', 'beyaz-lahana': 'white cabbage heads', pirasa: 'leeks vegetable', kereviz: 'celeriac root', 'kirmizi-turp': 'radishes bunch', 'kultur-mantari': 'white button mushrooms',
   'muz-yerli': 'bananas', 'elma-starking': 'red apples', portakal: 'orange fruits citrus', mandalina: 'mandarin oranges fruits',
   limon: 'lemons', armut: 'pears fruit', uzum: 'grapes', nar: 'pomegranates', kivi: 'kiwifruit',
   karpuz: 'watermelon', kavun: 'melon cantaloupe', cilek: 'strawberries', kiraz: 'cherries fruits', seftali: 'peach fruits',
