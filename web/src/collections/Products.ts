@@ -1,0 +1,107 @@
+import type { CollectionConfig } from 'payload'
+
+import { adminOnly, publishedOrAdmin } from '../access'
+import { MONTHS, UNITS } from '../shared/constants'
+import { slugField } from '../lib/slug'
+
+export const Products: CollectionConfig = {
+  slug: 'products',
+  labels: { singular: 'Ürün', plural: 'Ürünler' },
+  admin: {
+    useAsTitle: 'name',
+    defaultColumns: ['name', 'category', 'price', 'unit', 'inStock', 'isSeasonal', 'active'],
+    group: 'Mağaza',
+    listSearchableFields: ['name', 'slug'],
+  },
+  defaultSort: 'sortOrder',
+  access: { read: publishedOrAdmin('active'), create: adminOnly, update: adminOnly, delete: adminOnly },
+  fields: [
+    {
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Genel',
+          fields: [
+            { name: 'name', label: 'Ürün adı', type: 'text', required: true },
+            { name: 'category', label: 'Kategori', type: 'relationship', relationTo: 'categories', required: true, index: true },
+            {
+              type: 'row',
+              fields: [
+                { name: 'price', label: 'Satış fiyatı (₺)', type: 'number', required: true, min: 0 },
+                {
+                  name: 'compareAtPrice',
+                  label: 'Eski fiyat (₺) — indirim göstermek için',
+                  type: 'number',
+                  min: 0,
+                },
+                {
+                  name: 'unit',
+                  label: 'Birim',
+                  type: 'select',
+                  required: true,
+                  defaultValue: 'kg',
+                  options: Object.entries(UNITS).map(([value, u]) => ({ value, label: u.label })),
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'weightPerUnitKg', label: 'Birim ağırlık (kg) — adet/kasa için', type: 'number', min: 0, defaultValue: 0.5 },
+                { name: 'origin', label: 'Menşei', type: 'text', defaultValue: 'Osmaniye' },
+              ],
+            },
+            { name: 'emoji', label: 'Emoji (görsel yoksa)', type: 'text', defaultValue: '🥬' },
+            { name: 'images', label: 'Görseller', type: 'upload', relationTo: 'media', hasMany: true },
+            { name: 'description', label: 'Açıklama', type: 'textarea' },
+          ],
+        },
+        {
+          label: 'Mevsim & Vitrin',
+          fields: [
+            {
+              name: 'isSeasonal',
+              label: 'Mevsim ürünü (kavun, karpuz vb.)',
+              type: 'checkbox',
+              defaultValue: false,
+            },
+            {
+              name: 'seasonMonths',
+              label: 'Mevsim ayları',
+              type: 'select',
+              hasMany: true,
+              options: MONTHS.map((m, i) => ({ label: m, value: String(i + 1) })),
+              admin: { condition: (data) => Boolean(data?.isSeasonal) },
+            },
+            { name: 'isFeatured', label: 'Çok satanlarda göster', type: 'checkbox', defaultValue: false },
+            { name: 'badge', label: 'Rozet (örn: Yerli, Organik, Yeni)', type: 'text' },
+          ],
+        },
+        {
+          label: 'Toplu Alım',
+          description: 'Miktar kademeye ulaşınca birim fiyat otomatik düşer (esnaf / toplu alım).',
+          fields: [
+            {
+              name: 'bulkTiers',
+              label: 'Toplu fiyat kademeleri',
+              type: 'array',
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'minQty', label: 'En az miktar', type: 'number', required: true, min: 1 },
+                    { name: 'unitPrice', label: 'Birim fiyat (₺)', type: 'number', required: true, min: 0 },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    slugField('name'),
+    { name: 'active', label: 'Yayında', type: 'checkbox', defaultValue: true, admin: { position: 'sidebar' } },
+    { name: 'inStock', label: 'Stokta', type: 'checkbox', defaultValue: true, admin: { position: 'sidebar' } },
+    { name: 'sortOrder', label: 'Sıra', type: 'number', defaultValue: 0, admin: { position: 'sidebar' } },
+  ],
+}

@@ -1,0 +1,49 @@
+import '@mantine/core/styles.css'
+import '@mantine/notifications/styles.css'
+import '@mantine/carousel/styles.css'
+import './globals.css'
+
+import { ColorSchemeScript, mantineHtmlProps } from '@mantine/core'
+import { Analytics as VercelAnalytics } from '@vercel/analytics/next'
+import type { Metadata, Viewport } from 'next'
+import { Plus_Jakarta_Sans } from 'next/font/google'
+import type { ReactNode } from 'react'
+
+import { Analytics } from '@/components/Analytics'
+import { Footer } from '@/components/layout/Footer'
+import { Header } from '@/components/layout/Header'
+import { Providers } from '@/components/Providers'
+
+const jakarta = Plus_Jakarta_Sans({ subsets: ['latin', 'latin-ext'], variable: '--font-jakarta', display: 'swap' })
+
+const siteUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: { default: 'Köşk Manav — Osmaniye Online Manav | Taze Meyve Sebze Kapına', template: '%s | Köşk Manav' },
+  description:
+    'Osmaniye Merkez\'de online manav: domates, salatalık, mevsim meyveleri ve daha fazlası kurye ile kapına. Kapıda nakit veya kartla öde, kuryeni canlı takip et.',
+  icons: { icon: '/icon.svg' },
+  openGraph: { type: 'website', locale: 'tr_TR', siteName: 'Köşk Manav' },
+}
+
+export const viewport: Viewport = { themeColor: '#2f7d4c' }
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="tr" {...mantineHtmlProps} className={jakarta.variable}>
+      <head>
+        <ColorSchemeScript defaultColorScheme="light" />
+      </head>
+      <body>
+        <Providers>
+          <Header />
+          <main style={{ minHeight: '60vh' }}>{children}</main>
+          <Footer />
+        </Providers>
+        <Analytics />
+        <VercelAnalytics />
+      </body>
+    </html>
+  )
+}

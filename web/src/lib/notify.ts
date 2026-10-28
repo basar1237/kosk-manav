@@ -1,0 +1,67 @@
+import type { Payload } from 'payload'
+
+const FALLBACK_ADMIN_EMAIL = process.env.ORDER_NOTIFY_EMAIL || 'basaryldrm1237@gmail.com'
+
+const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+
+export function emailLayout(title: string, bodyHtml: string) {
+  return `<!doctype html><html><body style="margin:0;background:#f3f7f4;font-family:Segoe UI,Arial,sans-serif;color:#10231b">
+  <div style="max-width:600px;margin:0 auto;padding:24px">
+    <div style="background:#2f7d4c;color:#fff;border-radius:16px 16px 0 0;padding:20px 24px">
+      <div style="font-size:22px;font-weight:800">🥬 Köşk Manav</div>
+      <div style="opacity:.85;font-size:13px">Osmaniye Merkez • Taze ve hızlı</div>
+    </div>
+    <div style="background:#fff;border-radius:0 0 16px 16px;padding:24px">
+      <h2 style="margin:0 0 16px;color:#2f7d4c">${escapeHtml(title)}</h2>
+      ${bodyHtml}
+    </div>
+  </div></body></html>`
+}
+
+async function adminRecipients(payload: Payload): Promise<string[]> {
+  try {
+    const s = await payload.findGlobal({ slug: 'site-settings', depth: 0 })
+    const list = (s.orderNotificationEmails ?? []).map((e) => e.email).filter(Boolean)
+    return list.length ? list : [FALLBACK_ADMIN_EMAIL]
+  } catch {
+    return [FALLBACK_ADMIN_EMAIL]
+  }
+}
+
+// Telegram: TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID tanımlıysa telefona anında bildirim düşer (ücretsiz)
+async function sendTelegram(text: string) {
+  const token = process.env.TELEGRAM_BOT_TOKEN
+  const chatId = process.env.TELEGRAM_CHAT_ID
+  if (!token || !chatId) return
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+    })
+  } catch (err) {
+    console.error('[notify] telegram hatası', err)
+  }
+}
+
+/** Yöneticiye (dükkân sahibine) e-posta + Telegram bildirimi. Hata siparişi asla bozmaz. */
+export async function notifyAdmin(payload: Payload, msg: { subject: string; lines: string[]; html?: string }) {
+  const text = msg.lines.join('\n')
+  const html = msg.html ?? emailLayout(msg.subject, `<pre style="font-family:inherit;white-space:pre-wrap;margin:0">${escapeHtml(text)}</pre>`)
+  try {
+    const to = await adminRecipients(payload)
+    await payload.sendEmail({ to, subject: msg.subject, html, text })
+  } catch (err) {
+    payload.logger.error({ err }, '[notify] admin e-postası gönderilemedi')
+  }
+  await sendTelegram(`${msg.subject}\n\n${text}`)
+}
+
+export async function notifyCustomer(payload: Payload, to: string | null | undefined, subject: string, html: string) {
+  if (!to) return
+  try {
+    await payload.sendEmail({ to, subject, html })
+  } catch (err) {
+    payload.logger.error({ err }, '[notify] müşteri e-postası gönderilemedi')
+  }
+}

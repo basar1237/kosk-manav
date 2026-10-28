@@ -1,0 +1,239 @@
+:root {
+  --km-green: #3f9e62;
+  --km-green-2: #4caf6f;
+  --km-green-deep: #2f7d4c;
+  --km-lime: #c6ec9a;
+  --km-mint: #eef8f1;
+  --km-ink: #1d2b23;
+  --km-muted: #6b7f74;
+  --km-border: #e6efe9;
+}
+
+html,
+body {
+  background: #ffffff;
+  color: var(--km-ink);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.km-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.km-section {
+  padding: 28px 0;
+}
+
+/* Eski kart (kategori kutuları vb.) */
+.km-card {
+  background: #fff;
+  border: 1px solid var(--km-border);
+  border-radius: 18px;
+  overflow: hidden;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.km-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px -18px rgba(47, 125, 76, 0.45);
+}
+.km-emoji-tile {
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  font-size: clamp(56px, 9vw, 84px);
+  position: relative;
+  background: radial-gradient(circle at 30% 25%, #ffffff 0%, var(--tile, #eef8f1) 70%);
+}
+.km-emoji-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---- Ürün kartı: fotoğraf önde, az yazı ---- */
+.km-pcard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+}
+.km-pcard-img {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--tile, var(--km-mint));
+  box-shadow: 0 1px 0 var(--km-border);
+}
+.km-pcard-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+  display: block;
+}
+.km-pcard:hover .km-pcard-img img {
+  transform: scale(1.05);
+}
+.km-pcard-emoji {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: clamp(56px, 9vw, 84px);
+}
+.km-pcard-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+.km-pcard-out {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.7);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: #868e96;
+}
+.km-fab {
+  position: absolute !important;
+  right: 10px;
+  bottom: 10px;
+  box-shadow: 0 8px 18px -6px rgba(47, 125, 76, 0.6);
+}
+.km-stepper {
+  background: var(--km-green);
+  border-radius: 999px;
+  padding: 2px;
+}
+.km-pcard-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 4px;
+}
+
+/* Kategori yuvarlakları */
+.km-cat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 96px;
+  text-align: center;
+}
+.km-cat-img {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--km-mint);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--km-border);
+  transition:
+    box-shadow 0.2s,
+    transform 0.2s;
+  display: grid;
+  place-items: center;
+  font-size: 44px;
+}
+.km-cat:hover .km-cat-img {
+  box-shadow: 0 0 0 3px var(--km-green-2);
+  transform: translateY(-2px);
+}
+.km-cat-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (min-width: 62em) {
+  .km-cat {
+    min-width: 120px;
+  }
+  .km-cat-img {
+    width: 120px;
+    height: 120px;
+  }
+}
+
+.km-chip-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.km-chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hero */
+.km-hero-slide {
+  border-radius: 28px;
+  min-height: 360px;
+  padding: 40px clamp(22px, 5vw, 64px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: hidden;
+  position: relative;
+}
+.km-hero-emoji {
+  font-size: clamp(90px, 16vw, 190px);
+  line-height: 1;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.18));
+}
+@media (max-width: 48em) {
+  .km-hero-slide {
+    min-height: 260px;
+    padding: 24px 20px;
+  }
+  .km-hero-emoji {
+    font-size: 80px;
+  }
+}
+
+/* Avantaj şeridi */
+.km-perks {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.km-perks::-webkit-scrollbar {
+  display: none;
+}
+.km-perk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--km-mint);
+  color: var(--km-green-deep);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  flex: 1 0 auto;
+  justify-content: center;
+}
+
+.km-leaflet {
+  height: 420px;
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  z-index: 0;
+}
