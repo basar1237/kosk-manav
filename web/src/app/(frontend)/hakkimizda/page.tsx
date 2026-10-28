@@ -66,7 +66,7 @@ export default async function AboutPage() {
             <Paper
               radius="xl"
               p={{ base: 'xl', sm: 48 }}
-              style={{ background: 'linear-gradient(140deg, #e9f7ef, #f4fbe9)', border: 'none', display: 'grid', placeItems: 'center' }}
+              style={{ background: 'linear-gradient(140deg, #f1f9f1, #f4fbe9)', border: 'none', display: 'grid', placeItems: 'center' }}
             >
               <Stack align="center" gap="xs">
                 <Text fz={{ base: 84, sm: 120 }} lh={1}>
@@ -115,7 +115,7 @@ export default async function AboutPage() {
             {VALUES.map((v) => (
               <Paper key={v.title} p="lg" withBorder style={{ borderColor: 'var(--km-border)' }}>
                 <ThemeIcon size={50} radius="md" color="lime" variant="light" mb="md">
-                  <v.icon size={26} color="#3f9e62" />
+                  <v.icon size={26} color="#57a85b" />
                 </ThemeIcon>
                 <Text fw={800} fz="lg" c="forest.8">
                   {v.title}
@@ -156,7 +156,7 @@ export default async function AboutPage() {
             <Paper p="xl" withBorder>
               <Group wrap="nowrap" align="flex-start">
                 <ThemeIcon size={56} radius="xl" color="lime">
-                  <IconCar size={30} color="#2f7d4c" />
+                  <IconCar size={30} color="#3f8a44" />
                 </ThemeIcon>
                 <div>
                   <Text fw={900} fz="lg" c="forest.8">
@@ -170,7 +170,7 @@ export default async function AboutPage() {
             </Paper>
           </SimpleGrid>
 
-          <Paper mt="xl" p={{ base: 'lg', sm: 32 }} radius="xl" style={{ background: 'linear-gradient(120deg, #e9f7ef, #f4fbe9)' }} withBorder>
+          <Paper mt="xl" p={{ base: 'lg', sm: 32 }} radius="xl" style={{ background: 'linear-gradient(120deg, #f1f9f1, #f4fbe9)' }} withBorder>
             <Group justify="space-between" gap="lg">
               <Group wrap="nowrap" gap="md">
                 <ThemeIcon size={52} radius="xl" color="forest" variant="light">

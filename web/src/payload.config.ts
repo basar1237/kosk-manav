@@ -74,6 +74,8 @@ export default buildConfig({
       alwaysInsertFields: isPostgres,
       collections: { media: true },
       token: process.env.BLOB_READ_WRITE_TOKEN,
+      // Aynı adlı dosyalar depoda birbirinin üzerine yazmasın
+      addRandomSuffix: true,
     }),
   ],
 })

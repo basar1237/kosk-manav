@@ -117,7 +117,7 @@ function CourierLogin({ onLogin }: { onLogin: (c: Courier) => void }) {
     <Paper p={{ base: 'lg', sm: 36 }} withBorder shadow="sm" maw={440} mx="auto" w="100%">
       <Stack gap={4} mb="lg" align="center" ta="center">
         <ThemeIcon size={64} radius="xl" color="lime">
-          <IconMotorbike size={36} color="#2f7d4c" />
+          <IconMotorbike size={36} color="#3f8a44" />
         </ThemeIcon>
         <Title order={2} c="forest.8" fz={24} mt="xs">
           Kurye Girişi
@@ -309,7 +309,7 @@ function Dashboard({ courier, onLogout }: { courier: Courier; onLogout: () => vo
         <Group justify="space-between" wrap="nowrap">
           <Group wrap="nowrap" gap="sm">
             <ThemeIcon size={52} radius="xl" color="lime">
-              <VehicleIcon size={30} color="#2f7d4c" />
+              <VehicleIcon size={30} color="#3f8a44" />
             </ThemeIcon>
             <div>
               <Text fw={900} c="white" fz="lg" lh={1.2}>
@@ -459,7 +459,7 @@ function OrderCard({ order: o, onAction }: { order: Order; onAction: (s: 'on_the
 
       <Box mt="sm" p="sm" bg="#f7faf8" style={{ borderRadius: 12 }}>
         <Group gap={6} wrap="nowrap" align="flex-start">
-          <IconMapPin size={18} color="#3f9e62" style={{ flexShrink: 0, marginTop: 2 }} />
+          <IconMapPin size={18} color="#57a85b" style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
             <Text fw={800} fz="sm" c="forest.8">
               {o.neighborhood} Mah.

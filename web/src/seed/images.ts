@@ -67,7 +67,7 @@ async function run() {
       await payload.update({
         collection: 'banners',
         id: b.id,
-        data: { image: id, title: h.title, subtitle: h.subtitle, ctaLabel: h.ctaLabel, link: h.link, bgColor: '#2f7d4c', textColor: '#ffffff' },
+        data: { image: id, title: h.title, subtitle: h.subtitle, ctaLabel: h.ctaLabel, link: h.link, bgColor: '#3f8a44', textColor: '#ffffff' },
       })
       log(`banner: ${h.title}`)
     }

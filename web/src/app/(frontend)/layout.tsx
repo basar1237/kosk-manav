@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: { type: 'website', locale: 'tr_TR', siteName: 'Köşk Manav' },
 }
 
-export const viewport: Viewport = { themeColor: '#2f7d4c' }
+export const viewport: Viewport = { themeColor: '#3f8a44' }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

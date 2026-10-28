@@ -75,7 +75,7 @@ export async function Footer() {
             <Group gap={8} fz="sm">
               <IconClock size={18} /> <Text fz="sm">{s.workingHours}</Text>
             </Group>
-            <Box mt="xs" p="sm" style={{ border: '1px dashed #b9e1c7', borderRadius: 12 }}>
+            <Box mt="xs" p="sm" style={{ border: '1px dashed #bfe5bf', borderRadius: 12 }}>
               <Text fz="xs" c="forest.8">💵 Kapıda nakit • 💳 Kapıda kredi kartı</Text>
             </Box>
           </Stack>

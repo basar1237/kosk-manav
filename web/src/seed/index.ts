@@ -22,7 +22,7 @@ const CATEGORIES: { name: string; emoji: string; color: string; products: P[] }[
   {
     name: 'Sebzeler',
     emoji: '🥕',
-    color: '#e9f7ef',
+    color: '#f1f9f1',
     products: [
       { name: 'Domates', price: 34.9, unit: 'kg', emoji: '🍅', featured: true, badge: 'Yerli', bulk: [[10, 29.9], [20, 27.5]], description: 'Osmaniye ovasından günlük toplanan, sulu ve aromalı sofralık domates.' },
       { name: 'Salkım Domates', price: 49.9, unit: 'kg', emoji: '🍅', compareAtPrice: 59.9 },
@@ -179,11 +179,11 @@ async function run() {
   log('ürünler tamam')
 
   const banners = [
-    { title: 'Bahçeden kapına, 40 dakikada', subtitle: 'Osmaniye Merkez\'e motor kurye ile taze meyve-sebze. Kapıda nakit veya kartla öde.', emoji: '🛵', bgColor: '#2f7d4c', textColor: '#ffffff', link: '/urunler', ctaLabel: 'Alışverişe Başla', placement: 'hero' },
+    { title: 'Bahçeden kapına, 40 dakikada', subtitle: 'Osmaniye Merkez\'e motor kurye ile taze meyve-sebze. Kapıda nakit veya kartla öde.', emoji: '🛵', bgColor: '#3f8a44', textColor: '#ffffff', link: '/urunler', ctaLabel: 'Alışverişe Başla', placement: 'hero' },
     { title: 'Mevsim meyveleri geldi!', subtitle: 'Nar, mandalina, ayva ve Trabzon hurması tezgâhta. Haftanın fırsatlarını kaçırma.', emoji: '🍊', bgColor: '#2f9e44', textColor: '#ffffff', link: '/mevsim-meyveleri', ctaLabel: 'Mevsimdekiler', placement: 'hero' },
-    { title: 'Esnafa toplu alım fiyatları', subtitle: 'Restoran, kafe ve oteller için kasa/çuval fiyatları. Büyük siparişler araçla gelir.', emoji: '🚚', bgColor: '#8fd14f', textColor: '#2f7d4c', link: '/toplu-siparis', ctaLabel: 'Teklif Al', placement: 'hero' },
-    { title: 'İlk siparişe %10 indirim', subtitle: 'Sepette HOSGELDIN kodunu kullan.', emoji: '🎁', bgColor: '#fff4e6', textColor: '#2f7d4c', link: '/urunler', ctaLabel: 'Hemen Kullan', placement: 'home_middle' },
-    { title: '1500₺ üzeri sepette %5, 3000₺ üzeri %10', subtitle: 'İndirim sepette otomatik uygulanır.', emoji: '💚', bgColor: '#e9f7ef', textColor: '#2f7d4c', link: '/kampanyalar', ctaLabel: 'Kampanyalar', placement: 'home_middle' },
+    { title: 'Esnafa toplu alım fiyatları', subtitle: 'Restoran, kafe ve oteller için kasa/çuval fiyatları. Büyük siparişler araçla gelir.', emoji: '🚚', bgColor: '#8fd14f', textColor: '#3f8a44', link: '/toplu-siparis', ctaLabel: 'Teklif Al', placement: 'hero' },
+    { title: 'İlk siparişe %10 indirim', subtitle: 'Sepette HOSGELDIN kodunu kullan.', emoji: '🎁', bgColor: '#fff4e6', textColor: '#3f8a44', link: '/urunler', ctaLabel: 'Hemen Kullan', placement: 'home_middle' },
+    { title: '1500₺ üzeri sepette %5, 3000₺ üzeri %10', subtitle: 'İndirim sepette otomatik uygulanır.', emoji: '💚', bgColor: '#f1f9f1', textColor: '#3f8a44', link: '/kampanyalar', ctaLabel: 'Kampanyalar', placement: 'home_middle' },
   ]
   for (const [i, b] of banners.entries()) {
     const exists = await payload.count({ collection: 'banners', where: { title: { equals: b.title } } })

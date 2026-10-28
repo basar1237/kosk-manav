@@ -40,7 +40,7 @@ export const Banners: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'bgColor', label: 'Arka plan', type: 'text', defaultValue: '#2f7d4c' },
+        { name: 'bgColor', label: 'Arka plan', type: 'text', defaultValue: '#3f8a44' },
         { name: 'textColor', label: 'Yazı rengi', type: 'text', defaultValue: '#ffffff' },
       ],
     },

@@ -10,11 +10,11 @@ export const BRAND = {
 } as const
 
 export const COLORS = {
-  forest: '#3f9e62', // yumuşak yeşil (ana marka rengi)
-  forestDark: '#2f7d4c',
-  leaf: '#4caf6f', // orta yeşil (aksiyon)
+  forest: '#66bb6a', // açık, canlı-mat yeşil (ana marka rengi)
+  forestDark: '#3f8a44',
+  leaf: '#57a85b', // bir ton koyu (hover, ikon)
   lime: '#a8d672', // açık yeşil (vurgu)
-  mint: '#eef8f1', // çok açık yeşil (arka plan)
+  mint: '#f1f9f1', // çok açık yeşil (arka plan)
   white: '#ffffff',
   ink: '#1d2b23',
   muted: '#5c7066',

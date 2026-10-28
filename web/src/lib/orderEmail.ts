@@ -50,13 +50,13 @@ export function orderEmailHtml(o: OrderLike, kind: 'admin' | 'customer' | 'statu
       <tr><td>Teslimat</td><td style="text-align:right">${o.deliveryFee ? formatTL(o.deliveryFee) : 'Ücretsiz'}</td></tr>
       <tr><td style="font-weight:800;font-size:16px">Toplam</td><td style="text-align:right;font-weight:800;font-size:16px">${formatTL(o.total)}</td></tr>
     </table>
-    <div style="background:#e9f7ef;border-radius:12px;padding:12px 16px;margin-top:16px;font-size:14px">
+    <div style="background:#f1f9f1;border-radius:12px;padding:12px 16px;margin-top:16px;font-size:14px">
       <b>Ödeme:</b> ${PAYMENT_METHODS[o.paymentMethod as keyof typeof PAYMENT_METHODS] ?? o.paymentMethod}<br/>
       <b>Teslimat:</b> ${DELIVERY_VEHICLES[(o.deliveryVehicle ?? 'motor') as keyof typeof DELIVERY_VEHICLES]}<br/>
       <b>Adres:</b> ${o.neighborhood} Mah. ${o.address}${o.directions ? ` (${o.directions})` : ''}<br/>
       <b>Telefon:</b> ${o.phone}
       ${o.note ? `<br/><b>Not:</b> ${o.note}` : ''}
     </div>
-    <p style="margin-top:20px"><a href="${trackUrl}" style="background:#2f7d4c;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:700">📍 Siparişi / Kuryeyi Takip Et</a></p>
+    <p style="margin-top:20px"><a href="${trackUrl}" style="background:#3f8a44;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:700">📍 Siparişi / Kuryeyi Takip Et</a></p>
   `)
 }

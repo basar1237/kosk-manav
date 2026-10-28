@@ -50,7 +50,7 @@ export default async function ProductPage({ params }: Props) {
       </Group>
 
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing={{ base: 'lg', md: 48 }}>
-        <div className="km-card" style={{ ['--tile' as string]: card.categoryColor ?? '#e9f7ef', borderRadius: 28 }}>
+        <div className="km-card" style={{ ['--tile' as string]: card.categoryColor ?? '#f1f9f1', borderRadius: 28 }}>
           <div className="km-emoji-tile" style={{ fontSize: 180 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {card.image ? <img src={card.image} alt={p.name} /> : <span aria-hidden>{card.emoji}</span>}
@@ -138,7 +138,7 @@ export default async function ProductPage({ params }: Props) {
               { i: IconCash, t: 'Kapıda ödeme', d: 'Nakit / kart' },
             ].map((x) => (
               <Paper key={x.t} p="sm" withBorder ta="center">
-                <x.i size={22} color="#3f9e62" />
+                <x.i size={22} color="#57a85b" />
                 <Text fw={700} fz="xs">
                   {x.t}
                 </Text>

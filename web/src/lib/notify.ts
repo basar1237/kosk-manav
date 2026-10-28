@@ -7,12 +7,12 @@ const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 export function emailLayout(title: string, bodyHtml: string) {
   return `<!doctype html><html><body style="margin:0;background:#f3f7f4;font-family:Segoe UI,Arial,sans-serif;color:#10231b">
   <div style="max-width:600px;margin:0 auto;padding:24px">
-    <div style="background:#2f7d4c;color:#fff;border-radius:16px 16px 0 0;padding:20px 24px">
+    <div style="background:#3f8a44;color:#fff;border-radius:16px 16px 0 0;padding:20px 24px">
       <div style="font-size:22px;font-weight:800">🥬 Köşk Manav</div>
       <div style="opacity:.85;font-size:13px">Osmaniye Merkez • Taze ve hızlı</div>
     </div>
     <div style="background:#fff;border-radius:0 0 16px 16px;padding:24px">
-      <h2 style="margin:0 0 16px;color:#2f7d4c">${escapeHtml(title)}</h2>
+      <h2 style="margin:0 0 16px;color:#3f8a44">${escapeHtml(title)}</h2>
       ${bodyHtml}
     </div>
   </div></body></html>`

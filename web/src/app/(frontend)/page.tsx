@@ -108,8 +108,8 @@ export default async function HomePage() {
           borderRadius: 28,
           overflow: 'hidden',
           background: bulkImage
-            ? `linear-gradient(90deg, rgba(238,248,241,.97) 0%, rgba(238,248,241,.92) 45%, rgba(238,248,241,0) 75%), url(${bulkImage}) right center/cover`
-            : '#eef8f1',
+            ? `linear-gradient(90deg, rgba(241,249,241,.97) 0%, rgba(241,249,241,.92) 45%, rgba(241,249,241,0) 75%), url(${bulkImage}) right center/cover`
+            : '#f1f9f1',
         }}
       >
         <Group p={{ base: 24, sm: 44 }} mih={220} align="center">
@@ -140,7 +140,7 @@ export default async function HomePage() {
           </Text>
         </Box>
         {(settings.cartTierDiscounts ?? []).map((t) => (
-          <Box key={t.id ?? t.minTotal} p="md" style={{ borderRadius: 18, background: '#eef8f1', textAlign: 'center' }}>
+          <Box key={t.id ?? t.minTotal} p="md" style={{ borderRadius: 18, background: '#f1f9f1', textAlign: 'center' }}>
             <Text fw={800} c="forest.8">
               🎁 {formatTL(t.minTotal)} üzeri %{t.percent} indirim
             </Text>

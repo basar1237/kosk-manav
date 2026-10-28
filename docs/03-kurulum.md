@@ -80,3 +80,19 @@ Lokal veritabanını sıfırlamak için `pnpm dev` sürecini durdurun, `web/kosk
 - **E-posta gelmiyor:** SMTP boşsa e-posta gönderilmez, terminalde görünür. Bkz. [07-bildirimler.md](07-bildirimler.md)
 - **Telefondan lokal siteye erişim (mobil test):** Bilgisayarın yerel IP adresini kullanın (`http://192.168.x.x:3000`). Ayrıntı için [10-mobil-uygulama.md](10-mobil-uygulama.md).
 - **Lokalde `pnpm payload migrate` çalıştırmayın.** Migration dosyaları Postgres içindir. Bkz. [09-vercel-yayina-alma.md](09-vercel-yayina-alma.md)
+
+## Not: Yerelde Postgres önerilir (28 Eki 2026)
+
+SQLite'ın "push" modu, alan varsayılan değeri değişince tabloyu yeniden kurmaya çalışıp `index ... already exists` hatasıyla kilitlenebiliyor. Bu yüzden yerelde de canlıdaki gibi **Postgres + migration** kullanıyoruz:
+
+```bash
+# web/.env
+DATABASE_URL=postgresql://KULLANICI:SIFRE@localhost:5432/kosk_dev
+PAYLOAD_DB_PUSH=false
+
+pnpm payload migrate     # tabloları kur
+pnpm seed && pnpm seed:images
+pnpm dev
+```
+
+Şema (koleksiyon alanı) değiştirdiğinde: `pnpm payload migrate:create <isim>` → oluşan dosyayı commit et. Vercel build'i (`pnpm payload migrate && pnpm build`) canlıya otomatik uygular.

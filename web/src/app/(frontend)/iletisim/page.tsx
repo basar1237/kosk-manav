@@ -42,7 +42,7 @@ export default async function ContactPage() {
                   <Paper key={it.label} p="md" withBorder style={{ borderColor: 'var(--km-border)' }}>
                     <Group wrap="nowrap">
                       <ThemeIcon size={46} radius="md" color={it.label === 'WhatsApp' ? 'green' : 'lime'} variant="light">
-                        <it.icon size={24} color={it.label === 'WhatsApp' ? '#2f9e44' : '#3f9e62'} />
+                        <it.icon size={24} color={it.label === 'WhatsApp' ? '#2f9e44' : '#57a85b'} />
                       </ThemeIcon>
                       <div style={{ minWidth: 0 }}>
                         <Text fz="xs" c="dimmed" fw={600}>

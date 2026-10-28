@@ -27,7 +27,7 @@ export function BannerSlide({ b, compact = false }: { b: BannerData; compact?: b
       style={{
         background: b.image
           ? `linear-gradient(10deg, rgba(10,30,18,.62) 0%, rgba(10,30,18,.15) 55%, rgba(0,0,0,0) 100%), url(${b.image}) center/cover`
-          : `radial-gradient(circle at 85% 50%, rgba(255,255,255,.18), transparent 45%), ${b.bgColor ?? '#2f7d4c'}`,
+          : `radial-gradient(circle at 85% 50%, rgba(255,255,255,.18), transparent 45%), ${b.bgColor ?? '#3f8a44'}`,
         color,
         minHeight: compact ? 170 : undefined,
         padding: compact ? '24px 28px' : undefined,

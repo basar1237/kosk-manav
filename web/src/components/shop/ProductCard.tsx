@@ -101,7 +101,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   const discount = product.compareAtPrice ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0
   return (
     <div className="km-pcard">
-      <div className="km-pcard-img" style={{ ['--tile' as string]: product.categoryColor ?? '#e9f7ef' }}>
+      <div className="km-pcard-img" style={{ ['--tile' as string]: product.categoryColor ?? '#f1f9f1' }}>
         <Link href={`/urun/${product.slug}`} aria-label={product.name}>
           {product.image ? (
             // eslint-disable-next-line @next/next/no-img-element

@@ -1,17 +1,17 @@
 import { createTheme, type MantineColorsTuple } from '@mantine/core'
 
-// Yumuşak yeşil (marka) — 7. ton ana renk
+// Açık, canlı ama mat yeşil (marka) — 6. ton ana renk
 const forest: MantineColorsTuple = [
-  '#eef8f1',
-  '#dcf0e3',
-  '#b9e1c7',
-  '#93d1a8',
-  '#72c38e',
-  '#5bb97c',
-  '#4caf6f',
-  '#3f9e62',
-  '#2f7d4c',
-  '#24603b',
+  '#f1f9f1',
+  '#dff2df',
+  '#bfe5bf',
+  '#9ed79d',
+  '#84cc83',
+  '#74c573',
+  '#66bb6a',
+  '#57a85b',
+  '#3f8a44',
+  '#2f6b33',
 ]
 
 // Açık yeşil (vurgu)
@@ -30,7 +30,7 @@ const lime: MantineColorsTuple = [
 
 export const theme = createTheme({
   primaryColor: 'forest',
-  primaryShade: 7,
+  primaryShade: 6,
   colors: { forest, lime },
   fontFamily: 'var(--font-jakarta), system-ui, -apple-system, Segoe UI, sans-serif',
   headings: { fontFamily: 'var(--font-jakarta), system-ui, sans-serif', fontWeight: '800' },

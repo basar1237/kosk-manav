@@ -1,9 +1,9 @@
 :root {
-  --km-green: #3f9e62;
-  --km-green-2: #4caf6f;
-  --km-green-deep: #2f7d4c;
+  --km-green: #57a85b;
+  --km-green-2: #66bb6a;
+  --km-green-deep: #3f8a44;
   --km-lime: #c6ec9a;
-  --km-mint: #eef8f1;
+  --km-mint: #f1f9f1;
   --km-ink: #1d2b23;
   --km-muted: #6b7f74;
   --km-border: #e6efe9;
@@ -45,7 +45,7 @@ a {
 }
 .km-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 14px 30px -18px rgba(47, 125, 76, 0.45);
+  box-shadow: 0 14px 30px -18px rgba(87, 168, 91, 0.45);
 }
 .km-emoji-tile {
   aspect-ratio: 1 / 1;
@@ -53,7 +53,7 @@ a {
   place-items: center;
   font-size: clamp(56px, 9vw, 84px);
   position: relative;
-  background: radial-gradient(circle at 30% 25%, #ffffff 0%, var(--tile, #eef8f1) 70%);
+  background: radial-gradient(circle at 30% 25%, #ffffff 0%, var(--tile, #f1f9f1) 70%);
 }
 .km-emoji-tile img {
   width: 100%;
@@ -111,7 +111,7 @@ a {
   position: absolute !important;
   right: 10px;
   bottom: 10px;
-  box-shadow: 0 8px 18px -6px rgba(47, 125, 76, 0.6);
+  box-shadow: 0 8px 18px -6px rgba(87, 168, 91, 0.6);
 }
 .km-stepper {
   background: var(--km-green);

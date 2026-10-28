@@ -165,10 +165,10 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
                     { value: 'cash', icon: IconCash, t: 'Kapıda Nakit', d: 'Teslimatta nakit ödeyin' },
                     { value: 'card_on_delivery', icon: IconCreditCard, t: 'Kapıda Kredi Kartı', d: 'Kurye POS cihazı getirir' },
                   ].map((o) => (
-                    <Radio.Card key={o.value} value={o.value} p="md" radius="lg" style={{ borderWidth: 2, borderColor: form.values.paymentMethod === o.value ? '#3f9e62' : undefined }}>
+                    <Radio.Card key={o.value} value={o.value} p="md" radius="lg" style={{ borderWidth: 2, borderColor: form.values.paymentMethod === o.value ? '#57a85b' : undefined }}>
                       <Group wrap="nowrap">
                         <Radio.Indicator color="forest" />
-                        <o.icon size={28} color="#3f9e62" />
+                        <o.icon size={28} color="#57a85b" />
                         <div>
                           <Text fw={800}>{o.t}</Text>
                           <Text fz="xs" c="dimmed">

@@ -26,10 +26,10 @@ export function PageHeader({
         style={{
           borderRadius: 28,
           overflow: 'hidden',
-          background: `linear-gradient(90deg, rgba(238,248,241,.98) 0%, rgba(238,248,241,.93) 38%, rgba(238,248,241,.35) 70%, rgba(238,248,241,0) 100%), url("${src}") right center / cover`,
+          background: `linear-gradient(90deg, rgba(241,249,241,.98) 0%, rgba(241,249,241,.93) 38%, rgba(241,249,241,.35) 70%, rgba(241,249,241,0) 100%), url("${src}") right center / cover`,
         }}
       >
-        <Breadcrumbs separator="›" mb={6} styles={{ separator: { color: '#72c38e' } }}>
+        <Breadcrumbs separator="›" mb={6} styles={{ separator: { color: '#84cc83' } }}>
           <LinkAnchor href="/" c="forest.7" fz="sm">
             Ana Sayfa
           </LinkAnchor>

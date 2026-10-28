@@ -62,7 +62,7 @@ export default async function LocationPage() {
                   <div>
                     <Group gap="sm" wrap="nowrap" mb="sm">
                       <ThemeIcon size={46} radius="md" color="lime" variant="light">
-                        <IconMapPin size={24} color="#3f9e62" />
+                        <IconMapPin size={24} color="#57a85b" />
                       </ThemeIcon>
                       <Text fw={900} fz="lg" c="forest.8">
                         {s.storeName ?? 'Köşk Manav'}
@@ -121,7 +121,7 @@ export default async function LocationPage() {
             {rules.map((r) => (
               <Paper key={r.title} p="lg" withBorder style={{ borderColor: 'var(--km-border)' }}>
                 <ThemeIcon size={48} radius="xl" color={r.color} variant={r.color === 'lime' ? 'filled' : 'light'} mb="sm">
-                  <r.icon size={26} color={r.color === 'lime' ? '#2f7d4c' : undefined} />
+                  <r.icon size={26} color={r.color === 'lime' ? '#3f8a44' : undefined} />
                 </ThemeIcon>
                 <Text fw={800} c="forest.8">
                   {r.title}

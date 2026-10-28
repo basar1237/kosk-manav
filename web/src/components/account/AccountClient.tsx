@@ -85,10 +85,10 @@ export function AccountClient({ neighborhoods }: { neighborhoods: string[] }) {
         <Stack gap="md">
           <ProfileCard customer={customer} onSaved={refresh} />
           {(customer.discountPercent ?? 0) > 0 && (
-            <Paper p="lg" style={{ background: 'linear-gradient(120deg, #e9f7ef, #f4fbe9)', borderColor: '#8fd14f' }} withBorder>
+            <Paper p="lg" style={{ background: 'linear-gradient(120deg, #f1f9f1, #f4fbe9)', borderColor: '#8fd14f' }} withBorder>
               <Group wrap="nowrap" align="flex-start">
                 <ThemeIcon size={46} radius="md" color="lime">
-                  <IconDiscount2 size={26} color="#2f7d4c" />
+                  <IconDiscount2 size={26} color="#3f8a44" />
                 </ThemeIcon>
                 <div>
                   <Text fw={900} fz="lg" c="forest.8">
@@ -121,7 +121,7 @@ function SectionTitle({ icon: Icon, title, right }: { icon: typeof IconUser; tit
     <Group justify="space-between" mb="md" wrap="nowrap">
       <Group gap="sm" wrap="nowrap">
         <ThemeIcon size={38} radius="md" color="lime" variant="light">
-          <Icon size={20} color="#3f9e62" />
+          <Icon size={20} color="#57a85b" />
         </ThemeIcon>
         <Title order={3} fz="lg" c="forest.8">
           {title}
