@@ -1,6 +1,7 @@
 import type { Endpoint } from 'payload'
 
 import { isAdmin, isCourier } from '../access'
+import { assignWaitingOrders } from '../lib/assignCourier'
 
 /** POST /api/couriers/location — kurye (mobil uygulama veya /kurye web paneli) konumunu gönderir */
 export const courierLocationEndpoint: Endpoint = {
@@ -15,7 +16,8 @@ export const courierLocationEndpoint: Endpoint = {
     const lat = Number(body.lat)
     const lng = Number(body.lng)
     const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
-    await req.payload.update({
+    const wasOnline = Boolean((req.user as { isOnline?: boolean }).isOnline)
+    const updated = await req.payload.update({
       collection: 'couriers',
       id: req.user!.id,
       overrideAccess: true,
@@ -26,6 +28,9 @@ export const courierLocationEndpoint: Endpoint = {
           : {}),
       },
     })
-    return Response.json({ ok: true })
+    // Kurye yeni çevrimiçi olduysa bekleyen kuryesiz siparişleri ona ver
+    let assigned = 0
+    if (isCourier(req) && !wasOnline && updated.isOnline) assigned = await assignWaitingOrders(req.payload, updated)
+    return Response.json({ ok: true, assigned })
   },
 }

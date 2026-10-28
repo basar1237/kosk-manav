@@ -2,6 +2,7 @@ import type { CollectionConfig, Where } from 'payload'
 
 import { adminOnly, isAdmin, isCourier, isCustomer } from '../access'
 import { checkoutEndpoint, courierUpdateEndpoint, quoteEndpoint, trackEndpoint } from '../endpoints/orders'
+import { pickCourier } from '../lib/assignCourier'
 import { orderEmailHtml } from '../lib/orderEmail'
 import { notifyAdmin, notifyCustomer } from '../lib/notify'
 import { DELIVERY_VEHICLES, ORDER_STATUSES, PAYMENT_METHODS } from '../shared/constants'
@@ -35,6 +36,18 @@ export const Orders: CollectionConfig = {
   endpoints: [quoteEndpoint, checkoutEndpoint, trackEndpoint, courierUpdateEndpoint],
   hooks: {
     beforeChange: [
+      // Otomatik kurye ataması (Site Ayarları > Teslimat'tan kapatılabilir)
+      async ({ data, operation, req }) => {
+        if (operation !== 'create' || data.courier) return data
+        const settings = await req.payload.findGlobal({ slug: 'site-settings', depth: 0, req })
+        if (settings.autoAssignCourier === false) return data
+        const courier = await pickCourier(req.payload, data.deliveryVehicle, req)
+        if (courier) {
+          data.courier = courier.id
+          req.context.assignedCourier = `${courier.name} (${courier.vehicle === 'car' ? 'araç' : 'motor'})`
+        }
+        return data
+      },
       ({ data, originalDoc, operation }) => {
         const prev = originalDoc?.status
         if (operation === 'create' || (data.status && data.status !== prev)) {
@@ -47,6 +60,7 @@ export const Orders: CollectionConfig = {
     ],
     afterChange: [
       async ({ doc, previousDoc, operation, req }) => {
+        // Not: e-posta satırında kullanılan req.context.assignedCourier beforeChange'te doldurulur
         const { payload } = req
         if (operation === 'create') {
           const items = (doc.items ?? []) as { name: string; quantity: number; unit: string; lineTotal: number }[]
@@ -60,6 +74,9 @@ export const Orders: CollectionConfig = {
               `Ödeme: ${PAYMENT_METHODS[doc.paymentMethod as keyof typeof PAYMENT_METHODS]}`,
               `Teslimat: ${DELIVERY_VEHICLES[doc.deliveryVehicle as keyof typeof DELIVERY_VEHICLES]} (${doc.totalWeightKg} kg)`,
               doc.note ? `Not: ${doc.note}` : '',
+              req.context.assignedCourier
+                ? `Kurye: ${req.context.assignedCourier} — otomatik atandı`
+                : '⚠️ Kurye: ATANMADI (çevrimiçi uygun kurye yok) — panelden atayın',
               '',
               ...items.map((i) => `• ${i.name} — ${i.quantity} ${i.unit} = ${formatTL(i.lineTotal)}`),
               '',

@@ -118,3 +118,13 @@ Kapıda iade: Müşteri beğenmediği ürünü kuryeye geri verebilir (SSS'te ya
 - Kurye telefonu ve konumu yalnızca `on_the_way` durumunda döner. Takip ucu müşterinin adresini ve telefonunu hiçbir zaman döndürmez.
 
 > OpenStreetMap'in genel kare sunucusunun kullanım kuralları ağır trafik için uygun değildir. Trafik büyürse ücretli veya ücretsiz katmanlı bir kare sağlayıcısına (MapTiler, Stadia vb.) geçilmelidir. Bkz. yol haritası.
+
+## Otomatik kurye ataması (28 Eki 2026)
+
+Sipariş oluştuğu anda (`web/src/lib/assignCourier.ts`):
+
+1. Sadece **çevrimiçi** kuryeler aday olur (kurye uygulamasında / `/kurye` sayfasında konum paylaşımını açmış olanlar).
+2. **Araç uyumu**: "Araçla Teslimat" siparişine sadece araçlı kurye; motor siparişine önce motorlu, yoksa araçlı kurye.
+3. Adaylardan **elinde en az aktif sipariş olan**, eşitse **dükkâna en yakın** olan seçilir.
+4. Uygun kurye yoksa sipariş kuryesiz bekler; yöneticiye giden e-postada "⚠️ Kurye ATANMADI" yazar. İlk uygun kurye çevrimiçi olduğunda bekleyen siparişler (en fazla 3) otomatik ona verilir.
+5. Yönetici panelden istediği zaman kuryeyi değiştirebilir. Özellik **Site Ayarları › Teslimat & Fiyat › Kuryeyi otomatik ata** ile kapatılabilir.

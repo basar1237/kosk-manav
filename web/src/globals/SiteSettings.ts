@@ -101,6 +101,13 @@ export const SiteSettings: GlobalConfig = {
               fields: [{ name: 'name', label: 'Mahalle', type: 'text', required: true }],
             },
             { name: 'avgDeliveryMinutes', label: 'Ortalama teslim süresi (dk)', type: 'number', defaultValue: 40 },
+            {
+              name: 'autoAssignCourier',
+              label: 'Kuryeyi otomatik ata',
+              type: 'checkbox',
+              defaultValue: true,
+              admin: { description: 'Çevrimiçi + araç tipi uygun + en az işi olan + dükkâna en yakın kurye seçilir. Uygun kurye yoksa ilk çevrimiçi olana verilir.' },
+            },
             { name: 'acceptingOrders', label: 'Sipariş alımı açık', type: 'checkbox', defaultValue: true },
           ],
         },

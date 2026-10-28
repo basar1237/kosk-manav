@@ -1114,6 +1114,10 @@ export interface SiteSetting {
       }[]
     | null;
   avgDeliveryMinutes?: number | null;
+  /**
+   * Çevrimiçi + araç tipi uygun + en az işi olan + dükkâna en yakın kurye seçilir. Uygun kurye yoksa ilk çevrimiçi olana verilir.
+   */
+  autoAssignCourier?: boolean | null;
   acceptingOrders?: boolean | null;
   orderNotificationEmails?:
     | {
@@ -1172,6 +1176,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         id?: T;
       };
   avgDeliveryMinutes?: T;
+  autoAssignCourier?: T;
   acceptingOrders?: T;
   orderNotificationEmails?:
     | T

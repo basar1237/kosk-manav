@@ -1,6 +1,7 @@
 import * as migration_20261028_080513_initial from './20261028_080513_initial';
 import * as migration_20261028_090038_blob_object_key from './20261028_090038_blob_object_key';
 import * as migration_20261028_094311_brand_colors from './20261028_094311_brand_colors';
+import * as migration_20261028_094845_auto_assign_courier from './20261028_094845_auto_assign_courier';
 
 export const migrations = [
   {
@@ -16,6 +17,11 @@ export const migrations = [
   {
     up: migration_20261028_094311_brand_colors.up,
     down: migration_20261028_094311_brand_colors.down,
-    name: '20261028_094311_brand_colors'
+    name: '20261028_094311_brand_colors',
+  },
+  {
+    up: migration_20261028_094845_auto_assign_courier.up,
+    down: migration_20261028_094845_auto_assign_courier.down,
+    name: '20261028_094845_auto_assign_courier'
   },
 ];
