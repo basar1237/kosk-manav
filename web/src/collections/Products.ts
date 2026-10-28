@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { adminOnly, publishedOrAdmin } from '../access'
+import { revalidateOnChange, revalidateOnDelete } from '../lib/revalidate'
 import { MONTHS, UNITS } from '../shared/constants'
 import { slugField } from '../lib/slug'
 
@@ -15,6 +16,7 @@ export const Products: CollectionConfig = {
   },
   defaultSort: 'sortOrder',
   access: { read: publishedOrAdmin('active'), create: adminOnly, update: adminOnly, delete: adminOnly },
+  hooks: { afterChange: [revalidateOnChange], afterDelete: [revalidateOnDelete] },
   fields: [
     {
       type: 'tabs',

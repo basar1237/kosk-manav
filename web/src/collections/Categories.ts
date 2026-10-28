@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { adminOnly, anyone } from '../access'
+import { revalidateOnChange, revalidateOnDelete } from '../lib/revalidate'
 import { slugField } from '../lib/slug'
 
 export const Categories: CollectionConfig = {
@@ -9,6 +10,7 @@ export const Categories: CollectionConfig = {
   admin: { useAsTitle: 'name', defaultColumns: ['name', 'slug', 'sortOrder'], group: 'Mağaza' },
   defaultSort: 'sortOrder',
   access: { read: anyone, create: adminOnly, update: adminOnly, delete: adminOnly },
+  hooks: { afterChange: [revalidateOnChange], afterDelete: [revalidateOnDelete] },
   fields: [
     { name: 'name', label: 'Ad', type: 'text', required: true },
     slugField('name'),

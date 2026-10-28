@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { adminOnly, anyone } from '../access'
+import { revalidateGlobal } from '../lib/revalidate'
 import { DEFAULT_NEIGHBORHOODS, DEFAULT_STORE_LOCATION } from '../shared/constants'
 import { DEFAULT_PRICING } from '../shared/pricing'
 
@@ -9,6 +10,7 @@ export const SiteSettings: GlobalConfig = {
   label: 'Site Ayarları',
   admin: { group: 'Ayarlar' },
   access: { read: anyone, update: adminOnly },
+  hooks: { afterChange: [revalidateGlobal] },
   fields: [
     {
       type: 'tabs',
@@ -17,7 +19,7 @@ export const SiteSettings: GlobalConfig = {
           label: 'Mağaza',
           fields: [
             { name: 'storeName', label: 'Mağaza adı', type: 'text', defaultValue: 'Köşk Manav' },
-            { name: 'announcement', label: 'Üst duyuru şeridi', type: 'text', defaultValue: '🚚 750₺ üzeri motor kurye ile ÜCRETSİZ teslimat • Kapıda nakit veya kartla ödeme' },
+            { name: 'announcement', label: 'Üst duyuru şeridi', type: 'text', defaultValue: '🛵 750₺ üzeri ücretsiz teslimat • Kapıda nakit veya kart' },
             {
               type: 'row',
               fields: [

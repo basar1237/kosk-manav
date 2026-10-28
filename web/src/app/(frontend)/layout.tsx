@@ -16,6 +16,9 @@ import { Providers } from '@/components/Providers'
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin', 'latin-ext'], variable: '--font-jakarta', display: 'swap' })
 
+// CMS verisi (header/footer dahil) en geç 60 sn'de tazelenir; içerik kaydedilince anında yenilenir
+export const revalidate = 60
+
 const siteUrl = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
 
 export const metadata: Metadata = {

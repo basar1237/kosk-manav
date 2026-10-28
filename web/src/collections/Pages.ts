@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { adminOnly, anyone } from '../access'
+import { revalidateOnChange, revalidateOnDelete } from '../lib/revalidate'
 import { slugField } from '../lib/slug'
 
 // Hakkımızda, SSS, KVKK, Mesafeli Satış, İade gibi metin sayfaları
@@ -9,6 +10,7 @@ export const Pages: CollectionConfig = {
   labels: { singular: 'Sayfa', plural: 'Sayfalar' },
   admin: { useAsTitle: 'title', defaultColumns: ['title', 'slug', 'updatedAt'], group: 'İçerik' },
   access: { read: anyone, create: adminOnly, update: adminOnly, delete: adminOnly },
+  hooks: { afterChange: [revalidateOnChange], afterDelete: [revalidateOnDelete] },
   fields: [
     { name: 'title', label: 'Başlık', type: 'text', required: true },
     slugField('title'),

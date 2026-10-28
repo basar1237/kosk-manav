@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { adminOnly, publishedOrAdmin } from '../access'
+import { revalidateOnChange, revalidateOnDelete } from '../lib/revalidate'
 
 // Reklam / kampanya alanları — sitede ve mobil uygulamada aynı yerleşimlerde gösterilir.
 export const Banners: CollectionConfig = {
@@ -9,6 +10,7 @@ export const Banners: CollectionConfig = {
   admin: { useAsTitle: 'title', defaultColumns: ['title', 'placement', 'active', 'startsAt', 'endsAt'], group: 'Kampanya' },
   defaultSort: 'sortOrder',
   access: { read: publishedOrAdmin('active'), create: adminOnly, update: adminOnly, delete: adminOnly },
+  hooks: { afterChange: [revalidateOnChange], afterDelete: [revalidateOnDelete] },
   fields: [
     { name: 'title', label: 'Başlık', type: 'text', required: true },
     { name: 'subtitle', label: 'Alt başlık', type: 'textarea' },
