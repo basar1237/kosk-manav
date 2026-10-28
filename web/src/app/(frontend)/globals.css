@@ -473,3 +473,10 @@ a {
     flex: 0 0 auto;
   }
 }
+
+/* Mobilde slayt okları başlığın üstüne binmesin (kaydırma ile geçilir) */
+@media (max-width: 48em) {
+  .mantine-Carousel-controls {
+    display: none;
+  }
+}

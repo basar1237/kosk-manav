@@ -32,10 +32,10 @@ export function Logo({ size = 44, withText = true, inverted = false }: Props) {
       <LogoMark size={size} />
       {withText && (
         <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1 }}>
-          <span style={{ fontWeight: 900, fontSize: size * 0.48, letterSpacing: -0.5, color: inverted ? '#fff' : '#1f7f39' }}>
+          <span style={{ whiteSpace: 'nowrap', fontWeight: 900, fontSize: size * 0.48, letterSpacing: -0.5, color: inverted ? '#fff' : '#1f7f39' }}>
             Köşk<span style={{ color: inverted ? '#c6ec9a' : '#43c260' }}> Manav</span>
           </span>
-          <span style={{ fontSize: size * 0.24, fontWeight: 600, color: inverted ? 'rgba(255,255,255,.75)' : '#6b7f74', marginTop: 3 }}>
+          <span style={{ whiteSpace: 'nowrap', fontSize: size * 0.24, fontWeight: 600, color: inverted ? 'rgba(255,255,255,.75)' : '#6b7f74', marginTop: 3 }}>
             Osmaniye • Taze & Hızlı
           </span>
         </span>
