@@ -72,7 +72,7 @@ const slotDay = (v: unknown): string | null => {
 }
 
 export const orderGrandTotal = (o: Order) => {
-  const f = (o as any).finalTotal
+  const f = o.finalTotal
   return typeof f === 'number' ? f : o.total
 }
 
@@ -98,7 +98,7 @@ export async function getDayOrders(payload: Payload, date: string, statuses: Ord
   if (!slotType) return docs
   // Randevulu sipariş, oluşturulduğu güne değil teslim gününe aittir
   return docs.filter((o) => {
-    const slot = slotDay((o as any).slotDate)
+    const slot = slotDay(o.slotDate)
     return slot ? slot === date : istanbulDay(o.createdAt) === date
   })
 }
@@ -180,7 +180,7 @@ export async function groupByCategory(payload: Payload, products: PickingProduct
       categoryId: c?.id ?? null,
       name: c?.name ?? 'Diğer',
       emoji: c?.emoji ?? null,
-      sort: c ? ((c as any).sortOrder ?? 0) : Number.MAX_SAFE_INTEGER,
+      sort: c ? (c.sortOrder ?? 0) : Number.MAX_SAFE_INTEGER,
       products: [],
     }
     g.products.push(p)
@@ -188,5 +188,5 @@ export async function groupByCategory(payload: Payload, products: PickingProduct
   }
   return [...groups.values()]
     .sort((a, b) => a.sort - b.sort || collator.compare(a.name, b.name))
-    .map(({ sort, ...g }) => g)
+    .map(({ sort: _sort, ...g }) => g)
 }

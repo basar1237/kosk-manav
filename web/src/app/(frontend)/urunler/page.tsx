@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 
+import { pageMetadata } from '@/components/seo/site'
 import { ProductBrowser } from '@/components/shop/ProductBrowser'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { getProducts, toCard } from '@/lib/data'
 
-export const metadata: Metadata = { title: 'Tüm Ürünler', description: 'Taze meyve, sebze, yeşillik ve toplu alım ürünleri — Osmaniye Merkez’e kurye ile.' }
+export const metadata: Metadata = { ...pageMetadata({ path: '/urunler' }), title: 'Tüm Ürünler', description: 'Taze meyve, sebze, yeşillik ve toplu alım ürünleri — Osmaniye Merkez’e kurye ile.' }
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = '' } = await searchParams

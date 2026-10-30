@@ -12,6 +12,7 @@ import { useCart } from '@/store/cart';
 import { useCatalog } from '@/store/catalog';
 import { colors, font, radius, spacing } from '@/theme';
 import { formatTL, unitLabel } from '@/utils/format';
+import { normalizeCouponCode } from '@shared/coupon';
 import { openSearch } from '@/utils/links';
 
 export default function CartScreen() {
@@ -95,7 +96,7 @@ export default function CartScreen() {
             {couponCode ? (
               <Button title="Kaldır" variant="outline" onPress={() => { setCoupon(''); setCouponInput(''); }} />
             ) : (
-              <Button title="Uygula" onPress={() => setCoupon(couponInput)} disabled={!couponInput.trim()} />
+              <Button title="Uygula" onPress={() => setCoupon(normalizeCouponCode(couponInput))} disabled={!couponInput.trim()} />
             )}
           </View>
           {couponCode && data?.couponError ? <Text style={{ color: colors.danger, fontSize: 12 }}>{data.couponError}</Text> : null}

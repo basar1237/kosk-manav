@@ -31,6 +31,7 @@ import type { LatLng } from '@/components/map/PinPicker'
 import { OrderSummary } from '@/components/shop/OrderSummary'
 import { LinkAnchor, LinkButton } from '@/components/ui/links'
 import { trackEvent } from '@/lib/track'
+import { useHydrated } from '@/lib/useHydrated'
 import { useQuote } from '@/lib/useQuote'
 import { SUBSTITUTION_PREFS, type DeliveryType, type PaymentMethod, type SubstitutionPref } from '@/shared/constants'
 import type { AvailableSlot } from '@/shared/schedule'
@@ -63,10 +64,8 @@ const dayText = (s: Pick<AvailableSlot, 'day' | 'date'>) =>
 
 export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods: string[]; acceptingOrders: boolean }) {
   const router = useRouter()
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const mounted = useHydrated()
   const { items, couponCode, forceCar, clear, setCoupon } = useCart()
-  const { quote, couponError } = useQuote()
   const { customer } = useAuth()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -103,6 +102,7 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
       contractAccepted: (v) => (v ? null : 'Devam etmek için onaylayın'),
     },
   })
+  const { quote, couponError } = useQuote({ phone: form.values.phone })
 
   const loadSlots = () =>
     fetch('/api/orders/slots', { cache: 'no-store' })
@@ -112,17 +112,16 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
 
   useEffect(() => {
     void loadSlots()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Sepetten geçersiz bir kupon kalmışsa siparişi engellemesin: kaldır ve bilgi ver
+  // (not render sırasında yerel state'e yazılır, kuponun sepetten silinmesi effect'te — dış store)
   const [couponNote, setCouponNote] = useState<string | null>(null)
+  const staleCouponNote = couponCode && couponError ? `${couponCode} kuponu kaldırıldı: ${couponError}` : null
+  if (staleCouponNote && couponNote !== staleCouponNote) setCouponNote(staleCouponNote)
   useEffect(() => {
-    if (couponCode && couponError) {
-      setCouponNote(`${couponCode} kuponu kaldırıldı: ${couponError}`)
-      setCoupon('')
-    }
-  }, [couponCode, couponError, setCoupon])
+    if (staleCouponNote) setCoupon('')
+  }, [staleCouponNote, setCoupon])
 
   // Üye ise bilgileri doldur
   useEffect(() => {

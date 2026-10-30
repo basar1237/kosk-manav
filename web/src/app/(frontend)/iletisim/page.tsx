@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 
 import { ContactForm } from '@/components/forms/ContactForm'
 import { MapView } from '@/components/map/Map'
+import { pageMetadata } from '@/components/seo/site'
 import { LinkAnchor } from '@/components/ui/links'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { getSiteSettings } from '@/lib/data'
@@ -12,6 +13,7 @@ import { DEFAULT_STORE_LOCATION } from '@/shared/constants'
 export const revalidate = 300
 
 export const metadata: Metadata = {
+  ...pageMetadata({ path: '/iletisim' }),
   title: 'İletişim',
   description: 'Köşk Manav iletişim bilgileri: telefon, WhatsApp, e-posta, adres ve çalışma saatleri. Osmaniye Merkez.',
 }

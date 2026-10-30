@@ -1,12 +1,13 @@
 import { Alert, Paper, SimpleGrid, Text, Title } from '@mantine/core'
 import type { Metadata } from 'next'
 
+import { pageMetadata } from '@/components/seo/site'
 import { ProductGrid, SectionHeader } from '@/components/shop/ProductGrid'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { getDiscountedProducts, getPayloadClient, getSiteSettings, toCard } from '@/lib/data'
 import { formatTL } from '@/shared/pricing'
 
-export const metadata: Metadata = { title: 'Kampanyalar', description: 'Sepet indirimleri, kupon kodları, ücretsiz teslimat ve haftanın indirimli ürünleri.' }
+export const metadata: Metadata = { ...pageMetadata({ path: '/kampanyalar' }), title: 'Kampanyalar', description: 'Sepet indirimleri, kupon kodları, ücretsiz teslimat ve haftanın indirimli ürünleri.' }
 
 export default async function CampaignsPage() {
   const payload = await getPayloadClient()

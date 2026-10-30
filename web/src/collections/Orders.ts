@@ -1,4 +1,4 @@
-import type { CollectionConfig, Where } from 'payload'
+import { ValidationError, type CollectionConfig, type Where } from 'payload'
 
 import { adminOnly, isAdmin, isCourier, isCustomer } from '../access'
 import {
@@ -14,7 +14,17 @@ import { pickingEndpoint } from '../endpoints/picking'
 import { pickCourier } from '../lib/assignCourier'
 import { orderEmailHtml, slotText } from '../lib/orderEmail'
 import { notifyAdmin, notifyCustomer, sendSms } from '../lib/notify'
-import { DELIVERY_TYPES, DELIVERY_VEHICLES, ISSUE_TYPES, ORDER_STATUSES, PAYMENT_METHODS, SUBSTITUTION_PREFS } from '../shared/constants'
+import { restoreStock } from '../lib/stock'
+import {
+  DELIVERY_TYPES,
+  DELIVERY_VEHICLES,
+  ISSUE_TYPES,
+  ORDER_FLOW,
+  ORDER_STATUSES,
+  PAYMENT_METHODS,
+  SUBSTITUTION_PREFS,
+  type OrderStatus,
+} from '../shared/constants'
 import { computeFinalTotal, formatTL } from '../shared/pricing'
 
 const opts = (rec: Record<string, string>) => Object.entries(rec).map(([value, label]) => ({ value, label }))
@@ -22,6 +32,20 @@ const opts = (rec: Record<string, string>) => Object.entries(rec).map(([value, l
 const siteUrl = () => process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
 // SMS'te ₺ işareti GSM-TR karakter setinde yok → "123,50 TL"
 const smsTL = (n: number) => `${n.toFixed(2).replace('.', ',')} TL`
+
+/**
+ * Durum geçiş kuralları (admin dahil): geri gidilmez, ileri atlanabilir; teslim/iptal son durumdur;
+ * "Yolda" için kurye atanmış olmalı. İptal, kapanmamış her durumdan yapılabilir.
+ */
+function statusTransitionError(prev: OrderStatus | undefined, next: OrderStatus, hasCourier: boolean): string | null {
+  if (next === 'on_the_way' && !hasCourier) return '"Yolda" durumu için önce kurye atayın'
+  if (!prev || prev === next) return null
+  if (prev === 'delivered') return 'Teslim edilmiş sipariş başka duruma alınamaz'
+  if (prev === 'cancelled') return 'İptal edilmiş sipariş yeniden açılamaz; gerekirse yeni sipariş oluşturun'
+  if (next === 'cancelled') return null
+  if (ORDER_FLOW.indexOf(next) < ORDER_FLOW.indexOf(prev)) return `Durum geri alınamaz (${ORDER_STATUSES[prev]} → ${ORDER_STATUSES[next]})`
+  return null
+}
 
 export const Orders: CollectionConfig = {
   slug: 'orders',
@@ -59,6 +83,19 @@ export const Orders: CollectionConfig = {
         if (courier) {
           data.courier = courier.id
           req.context.assignedCourier = `${courier.name} (${courier.vehicle === 'car' ? 'araç' : 'motor'})`
+        }
+        return data
+      },
+      // Durum geçiş kontrolü + iptalde stok iadesi (bir kez: stockDeducted bayrağı sıfırlanır)
+      async ({ data, originalDoc, operation, req }) => {
+        const prev = operation === 'create' ? undefined : (originalDoc?.status as OrderStatus | undefined)
+        const next = (data.status ?? prev ?? 'pending') as OrderStatus
+        const courier = data.courier !== undefined ? data.courier : originalDoc?.courier
+        const error = statusTransitionError(prev, next, courier != null && courier !== '')
+        if (error) throw new ValidationError({ collection: 'orders', errors: [{ path: 'status', message: error }], req }, req.t)
+        if (next === 'cancelled' && prev !== 'cancelled' && originalDoc?.stockDeducted) {
+          await restoreStock(req.payload, originalDoc.items ?? [], req)
+          data.stockDeducted = false
         }
         return data
       },
@@ -351,5 +388,12 @@ export const Orders: CollectionConfig = {
       admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } },
     },
     { name: 'deliveredAt', label: 'Teslim zamanı', type: 'date', admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } } },
+    {
+      name: 'stockDeducted',
+      label: 'Stoktan düşüldü',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { readOnly: true, position: 'sidebar', description: 'İptalde miktarlar stoğa geri eklenir' },
+    },
   ],
 }

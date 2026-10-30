@@ -26,8 +26,44 @@ import { SiteSettings } from './globals/SiteSettings'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
+const isProd = process.env.NODE_ENV === 'production'
+const isVercel = process.env.VERCEL === '1'
+
+// Canlıda gizli anahtar boşsa oturum token'ları tahmin edilebilir/geçersiz olur — sessizce açılmasın.
+// Lokal geliştirmede (.env yoksa) sabit bir geliştirme anahtarıyla çalışmaya devam eder.
+const PAYLOAD_SECRET = process.env.PAYLOAD_SECRET || ''
+if (!PAYLOAD_SECRET && (isProd || isVercel)) {
+  throw new Error('PAYLOAD_SECRET tanımlı değil. Canlı ortamda zorunludur (örn. `openssl rand -hex 32` ile üretip ortam değişkenlerine ekleyin).')
+}
+
+// Vercel'de DATABASE_URL unutulursa sessizce (salt okunur diskte) SQLite'a düşmesin
+if (isVercel && !process.env.DATABASE_URL) {
+  throw new Error('DATABASE_URL tanımlı değil. Vercel ortamında Postgres (Neon) bağlantı adresi zorunludur.')
+}
+
 const DATABASE_URL = process.env.DATABASE_URL || 'file:./kosk-manav.db'
 const isPostgres = /^postgres(ql)?:\/\//.test(DATABASE_URL)
+
+// İzin verilen tarayıcı kökenleri (CORS + CSRF). Mobil uygulama yerel (native) olduğundan
+// Origin göndermez ve JWT başlığıyla çalışır — bu listeden etkilenmez.
+// - NEXT_PUBLIC_SERVER_URL: sitenin kendi adresi (yönetim paneli dahil)
+// - CORS_ORIGINS: virgülle ayrılmış ek kökenler (ör. ayrı bir alan adı)
+// - Vercel dağıtım adresleri (önizleme/branch): kendi dağıtımlarımız, panel orada da çalışsın
+// - Geliştirmede localhost (Next 3000, Expo web 8081)
+const trimOrigin = (u: string) => u.trim().replace(/\/+$/, '')
+const SERVER_URL = trimOrigin(process.env.NEXT_PUBLIC_SERVER_URL || '')
+const allowedOrigins = [
+  ...new Set(
+    [
+      SERVER_URL,
+      ...(process.env.CORS_ORIGINS || '').split(','),
+      ...[process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL].filter(Boolean).map((h) => `https://${h}`),
+      ...(isProd ? [] : ['http://localhost:3000', 'http://localhost:8081']),
+    ]
+      .map(trimOrigin)
+      .filter(Boolean),
+  ),
+]
 
 // Lokal geliştirmede SQLite (kurulum gerektirmez), Vercel'de Postgres (Neon).
 const db = isPostgres
@@ -49,7 +85,7 @@ const email = process.env.SMTP_HOST
   : undefined
 
 export default buildConfig({
-  serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
+  serverURL: SERVER_URL,
   admin: {
     user: Users.slug,
     meta: { titleSuffix: ' — Köşk Manav Yönetim' },
@@ -59,11 +95,11 @@ export default buildConfig({
   i18n: { supportedLanguages: { tr }, fallbackLanguage: 'tr' },
   collections: [Orders, Products, Categories, Banners, Coupons, Pages, Media, ContactMessages, BulkRequests, Couriers, Customers, Users],
   globals: [SiteSettings, CompanyInfo],
-  // Mobil uygulama ve ayrı alan adları için CORS/CSRF
-  cors: '*',
-  csrf: [process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'].filter(Boolean),
+  // CORS ve CSRF aynı listeyi kullanır (yukarıdaki allowedOrigins açıklamasına bakın)
+  cors: allowedOrigins,
+  csrf: allowedOrigins,
   editor: lexicalEditor(),
-  secret: process.env.PAYLOAD_SECRET || '',
+  secret: PAYLOAD_SECRET || 'kosk-manav-yerel-gelistirme-anahtari',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
   db,
   email,

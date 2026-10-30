@@ -15,6 +15,9 @@
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/index.ts",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "seed:images": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/images.ts",
     "fetch:images": "node scripts/fetch-stock-images.mjs"
   },

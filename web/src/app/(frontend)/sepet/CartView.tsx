@@ -8,14 +8,15 @@ import { useEffect, useState } from 'react'
 import { BannerSlide, type BannerData } from '@/components/shop/HeroCarousel'
 import { OrderSummary } from '@/components/shop/OrderSummary'
 import { LinkButton } from '@/components/ui/links'
+import { useHydrated } from '@/lib/useHydrated'
 import { useQuote } from '@/lib/useQuote'
 import { UNITS } from '@/shared/constants'
+import { normalizeCouponCode } from '@/shared/coupon'
 import { formatTL } from '@/shared/pricing'
 import { useCart } from '@/store/cart'
 
 export function CartView({ banner, freeThreshold }: { banner: BannerData | null; freeThreshold: number }) {
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const mounted = useHydrated()
   const { items, increment, remove, couponCode, setCoupon, forceCar, setForceCar, clear } = useCart()
   const { quote, couponError, errors } = useQuote()
   const [couponInput, setCouponInput] = useState(couponCode)
@@ -24,7 +25,7 @@ export function CartView({ banner, freeThreshold }: { banner: BannerData | null;
 
   // Kupon sadece sunucu geçerli derse sepete kaydedilir; geçersiz kod sepette kalıp ödemeyi engellemez
   const applyCoupon = async () => {
-    const code = couponInput.trim().toUpperCase()
+    const code = normalizeCouponCode(couponInput)
     setCouponMsg(null)
     if (!code) {
       setCoupon('')
@@ -52,13 +53,13 @@ export function CartView({ banner, freeThreshold }: { banner: BannerData | null;
     }
   }
 
-  // Daha önce kaydedilmiş ama artık geçersiz kupon varsa sessizce kaldır
+  // Daha önce kaydedilmiş ama artık geçersiz kupon varsa sessizce kaldır:
+  // mesaj render sırasında yerel state'e yazılır, kuponun sepetten silinmesi effect'te (dış store)
+  const staleCoupon = Boolean(couponCode && couponError)
+  if (staleCoupon && couponMsg !== couponError) setCouponMsg(couponError)
   useEffect(() => {
-    if (couponCode && couponError) {
-      setCouponMsg(couponError)
-      setCoupon('')
-    }
-  }, [couponCode, couponError, setCoupon])
+    if (staleCoupon) setCoupon('')
+  }, [staleCoupon, setCoupon])
 
   if (!mounted) return <Box h={400} />
 
@@ -162,7 +163,7 @@ export function CartView({ banner, freeThreshold }: { banner: BannerData | null;
             <TextInput
               placeholder="Kupon kodu"
               value={couponInput}
-              onChange={(e) => setCouponInput(e.currentTarget.value.toUpperCase())}
+              onChange={(e) => setCouponInput(normalizeCouponCode(e.currentTarget.value))}
               leftSection={<IconTicket size={16} />}
               style={{ flex: 1 }}
               size="sm"

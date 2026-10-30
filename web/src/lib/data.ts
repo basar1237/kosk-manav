@@ -1,9 +1,13 @@
 import 'server-only'
 
 import config from '@payload-config'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { getPayload, type Where } from 'payload'
 import { cache } from 'react'
 
+import { activeBannerWhere } from '@/collections/Banners'
+import { pickMediaUrl, type MediaSize } from '@/lib/productCards'
 import type { Banner, Category, Media, Product } from '@/payload-types'
 import { isInSeason } from '@/shared/pricing'
 
@@ -16,8 +20,13 @@ export const getSiteSettings = cache(async () => {
 
 export const getCategories = cache(async () => {
   const payload = await getPayloadClient()
-  const res = await payload.find({ collection: 'categories', sort: 'sortOrder', limit: 50, depth: 1 })
-  return res.docs
+  const [res, products] = await Promise.all([
+    payload.find({ collection: 'categories', sort: 'sortOrder', limit: 50, depth: 1 }),
+    payload.find({ collection: 'products', where: { active: { equals: true } }, limit: 1000, depth: 0, select: { category: true } }),
+  ])
+  // Yayında ürünü kalmayan kategori menüde/vitrinde görünmesin
+  const used = new Set(products.docs.map((p) => (typeof p.category === 'object' ? p.category?.id : p.category)))
+  return res.docs.filter((c) => used.has(c.id))
 })
 
 export async function getProducts(opts: { where?: Where; limit?: number; sort?: string } = {}) {
@@ -42,19 +51,12 @@ export async function getDiscountedProducts(limit = 12) {
   return all.filter((p) => (p.compareAtPrice ?? 0) > p.price).slice(0, limit)
 }
 
+// Yayında ve tarih aralığında olanlar (local API erişim kuralını atladığı için koşul açıkça verilir)
 export async function getBanners(placement: Banner['placement']) {
   const payload = await getPayloadClient()
-  const now = new Date().toISOString()
   const res = await payload.find({
     collection: 'banners',
-    where: {
-      and: [
-        { placement: { equals: placement } },
-        { active: { equals: true } },
-        { or: [{ startsAt: { exists: false } }, { startsAt: { less_than_equal: now } }] },
-        { or: [{ endsAt: { exists: false } }, { endsAt: { greater_than_equal: now } }] },
-      ],
-    },
+    where: { and: [{ placement: { equals: placement } }, activeBannerWhere()] },
     sort: 'sortOrder',
     limit: 10,
     depth: 1,
@@ -68,10 +70,22 @@ export async function getPage(slug: string) {
   return res.docs[0] ?? null
 }
 
-export const mediaUrl = (m: number | Media | null | undefined, size?: 'thumbnail' | 'card' | 'banner') => {
-  if (!m || typeof m !== 'object') return null
-  return (size && m.sizes?.[size]?.url) || m.url || null
-}
+// Blob depolama kapalıyken (yerel geliştirme) dosyalar diskteki `media/` klasöründen
+// servis edilir. Veritabanı başka ortamdan (ör. canlıdan) kopyalandıysa kayıtlı dosya
+// diskte olmayabilir → 404 olan <img> kartta boş kutu bırakıyordu. Diskte olmayan
+// boyutlar atlanır, hiçbiri yoksa görsel null olur ve kart emojiyi gösterir.
+const LOCAL_MEDIA_DIR = path.resolve(process.cwd(), 'media')
+const localFileExists = process.env.BLOB_READ_WRITE_TOKEN
+  ? undefined
+  : (filename: string) => {
+      try {
+        return existsSync(path.join(LOCAL_MEDIA_DIR, path.basename(decodeURIComponent(filename))))
+      } catch {
+        return false
+      }
+    }
+
+export const mediaUrl = (m: number | Media | null | undefined, size?: MediaSize) => pickMediaUrl(m, size, localFileExists)
 
 // Ürün kartı / sepet için düz (serileştirilebilir) veri
 export type ProductCardData = {
@@ -86,6 +100,8 @@ export type ProductCardData = {
   badge: string | null
   inStock: boolean
   weightPerUnitKg: number | null
+  // Adetli üründe ortalama ağırlık notu, örn. "1 adet ≈ 7–9 kg"
+  approxNote: string | null
   bulkTiers: { minQty: number; unitPrice: number }[]
   categoryName: string | null
   categoryColor: string | null
@@ -105,6 +121,7 @@ export const toCard = (p: Product): ProductCardData => {
     badge: p.badge ?? null,
     inStock: p.inStock !== false,
     weightPerUnitKg: p.weightPerUnitKg ?? null,
+    approxNote: p.approxNote?.trim() || null,
     bulkTiers: (p.bulkTiers ?? []).map((t) => ({ minQty: t.minQty, unitPrice: t.unitPrice })),
     categoryName: cat?.name ?? null,
     categoryColor: cat?.color ?? null,

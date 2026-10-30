@@ -3,6 +3,7 @@ import { IconCar, IconClock, IconDirections, IconMapPin, IconMotorbike, IconShop
 import type { Metadata } from 'next'
 
 import { MapView } from '@/components/map/Map'
+import { pageMetadata } from '@/components/seo/site'
 import { LinkAnchor } from '@/components/ui/links'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { getSiteSettings } from '@/lib/data'
@@ -12,6 +13,7 @@ import { DEFAULT_PRICING, formatTL } from '@/shared/pricing'
 export const revalidate = 300
 
 export const metadata: Metadata = {
+  ...pageMetadata({ path: '/konum' }),
   title: 'Konum & Teslimat Bölgesi',
   description: 'Köşk Manav mağaza konumu, yol tarifi ve Osmaniye Merkez’de teslimat yaptığımız mahalleler, minimum sipariş ve teslimat ücretleri.',
 }

@@ -2,8 +2,12 @@ import type { Endpoint, Payload, PayloadRequest, Where } from 'payload'
 
 import { isAdmin, isCourier, isCustomer } from '../access'
 import { notifyAdmin } from '../lib/notify'
+import { withUniqueOrderCodes } from '../lib/orderCodes'
+import { verifyPhoneLast4 } from '../lib/orderVerify'
+import { deductStock, sumByProduct } from '../lib/stock'
 import { getSettings, toPricingSettings, toScheduleSettings } from '../lib/settings'
 import {
+  isOrderNumber,
   ISSUE_TYPES,
   ORDER_FLOW,
   PAYMENT_METHODS,
@@ -14,6 +18,7 @@ import {
   type SubstitutionPref,
   type Unit,
 } from '../shared/constants'
+import { normalizeCouponCode } from '../shared/coupon'
 import { computeFinalTotal, computeQuote, isWeighedLine, round2, type PricingCoupon, type PricingLine } from '../shared/pricing'
 import { addDaysYmd, availableSlots, isOpenNow, slotKey, turkeyParts, validateSlot } from '../shared/schedule'
 
@@ -43,6 +48,9 @@ async function buildLines(payload: Payload, items: CartItemInput[]) {
   })
   const errors: string[] = []
   const lines: PricingLine[] = []
+  // Stok takipli ürünlerde sepet toplamı (aynı ürün iki satırda olabilir) stoğu aşamaz
+  const wanted = sumByProduct(clean.map((i) => ({ product: i.productId, quantity: Math.round(Number(i.quantity) * 100) / 100 })))
+  let tracked = false
   for (const item of clean) {
     const p = docs.find((d) => String(d.id) === String(item.productId))
     if (!p || !p.active) {
@@ -52,6 +60,14 @@ async function buildLines(payload: Payload, items: CartItemInput[]) {
     if (!p.inStock) {
       errors.push(`${p.name} şu an stokta yok`)
       continue
+    }
+    if (p.stockQty != null) {
+      tracked = true
+      if ((wanted.get(String(p.id)) ?? 0) > p.stockQty) {
+        const msg = `${p.name} için yeterli stok yok (en fazla ${p.stockQty} ${p.unit})`
+        if (!errors.includes(msg)) errors.push(msg)
+        continue
+      }
     }
     lines.push({
       productId: p.id,
@@ -65,7 +81,7 @@ async function buildLines(payload: Payload, items: CartItemInput[]) {
       approxNote: p.approxNote ?? null,
     })
   }
-  return { lines, errors }
+  return { lines, errors, tracked }
 }
 
 async function resolveCoupon(
@@ -76,7 +92,7 @@ async function resolveCoupon(
   if (!code?.trim()) return { coupon: null }
   const { docs } = await payload.find({
     collection: 'coupons',
-    where: { code: { equals: code.toUpperCase().trim() }, active: { equals: true } },
+    where: { code: { equals: normalizeCouponCode(code) }, active: { equals: true } },
     limit: 1,
     overrideAccess: true,
   })
@@ -163,9 +179,6 @@ export const slotsEndpoint: Endpoint = {
   },
 }
 
-const TRACK_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const randomCode = (n: number) => Array.from({ length: n }, () => TRACK_ALPHABET[Math.floor(Math.random() * TRACK_ALPHABET.length)]).join('')
-
 /** POST /api/orders/checkout — siparişi oluşturur, bildirimleri tetikler */
 export const checkoutEndpoint: Endpoint = {
   path: '/checkout',
@@ -212,7 +225,7 @@ export const checkoutEndpoint: Endpoint = {
     if (body.contractAccepted !== true) fieldErrors.contractAccepted = 'Devam etmek için sözleşmeyi onaylayın'
     if (Object.keys(fieldErrors).length) return json({ error: 'Lütfen bilgileri kontrol edin', fieldErrors }, 400)
 
-    const { lines, errors } = await buildLines(payload, body.items)
+    const { lines, errors, tracked } = await buildLines(payload, body.items)
     if (errors.length || !lines.length) return json({ error: errors[0] ?? 'Sepet boş' }, 400)
 
     const phone = phoneDigits(body.phone)
@@ -244,56 +257,65 @@ export const checkoutEndpoint: Endpoint = {
       return json({ error: 'Para üstü tutarı sipariş toplamından az olamaz', fieldErrors: { cashChangeFor: 'Sipariş toplamından az olamaz' } }, 400)
     }
 
-    // Sipariş no Türkiye tarihiyle
-    const ymd = turkeyParts(now).ymd.slice(2).replace(/-/g, '')
-    const order = await payload.create({
-      collection: 'orders',
-      overrideAccess: true,
-      data: {
-        orderNumber: `KM${ymd}-${Math.floor(1000 + Math.random() * 9000)}`,
-        trackingCode: randomCode(8),
-        status: 'pending',
-        customer: isCustomer(req) ? (req.user!.id as number) : undefined,
-        customerName: body.customerName.trim(),
-        phone: `0${phone}`,
-        email: body.email?.trim() || undefined,
-        neighborhood: body.neighborhood,
-        address: body.address.trim(),
-        directions: body.directions?.trim(),
-        note: body.note?.trim(),
-        items: quote.lines.map((l) => ({
-          product: l.productId as number,
-          name: l.name,
-          unit: l.unit,
-          quantity: l.quantity,
-          unitPrice: l.effectiveUnitPrice,
-          lineTotal: l.lineTotal,
-          bulkApplied: l.bulkApplied,
-          isWeighed: isWeighedLine(l),
-        })),
-        subtotal: quote.subtotal,
-        discount: quote.discount,
-        discountLabel: quote.discountLabel,
-        couponCode: quote.discountSource === 'coupon' ? coupon?.code : undefined,
-        deliveryFee: quote.deliveryFee,
-        total: quote.total,
-        totalWeightKg: quote.totalWeightKg,
-        deliveryVehicle: quote.vehicle,
-        paymentMethod: body.paymentMethod,
-        cashChangeFor,
-        source: body.source === 'app' ? 'app' : 'web',
-        substitutionPref: body.substitutionPref && body.substitutionPref in SUBSTITUTION_PREFS ? body.substitutionPref : 'call',
-        deliveryType,
-        // Gün öğlen UTC olarak saklanır → hangi saat diliminde gösterilirse gösterilsin aynı gün kalır
-        slotDate: deliveryType === 'scheduled' ? `${body.slotDate}T12:00:00.000Z` : undefined,
-        slotLabel: deliveryType === 'scheduled' ? body.slotLabel : undefined,
-        lat: hasPin ? lat : undefined,
-        lng: hasPin ? lng : undefined,
-        contactless: Boolean(body.contactless),
-        dontRingBell: Boolean(body.dontRingBell),
-        contractAcceptedAt: now.toISOString(),
-      },
-    })
+    // Sipariş no (Türkiye tarihiyle) + takip kodu kriptografik rastgele; unique çakışmasında yeni kodla tekrar denenir
+    const order = await withUniqueOrderCodes(({ orderNumber, trackingCode }) =>
+      payload.create({
+        collection: 'orders',
+        overrideAccess: true,
+        data: {
+          orderNumber,
+          trackingCode,
+          status: 'pending',
+          customer: isCustomer(req) ? (req.user!.id as number) : undefined,
+          customerName: body.customerName.trim(),
+          phone: `0${phone}`,
+          email: body.email?.trim() || undefined,
+          neighborhood: body.neighborhood,
+          address: body.address.trim(),
+          directions: body.directions?.trim(),
+          note: body.note?.trim(),
+          items: quote.lines.map((l) => ({
+            product: l.productId as number,
+            name: l.name,
+            unit: l.unit,
+            quantity: l.quantity,
+            unitPrice: l.effectiveUnitPrice,
+            lineTotal: l.lineTotal,
+            bulkApplied: l.bulkApplied,
+            isWeighed: isWeighedLine(l),
+          })),
+          subtotal: quote.subtotal,
+          discount: quote.discount,
+          discountLabel: quote.discountLabel,
+          couponCode: quote.discountSource === 'coupon' ? coupon?.code : undefined,
+          deliveryFee: quote.deliveryFee,
+          total: quote.total,
+          totalWeightKg: quote.totalWeightKg,
+          deliveryVehicle: quote.vehicle,
+          paymentMethod: body.paymentMethod,
+          cashChangeFor,
+          source: body.source === 'app' ? 'app' : 'web',
+          substitutionPref: body.substitutionPref && body.substitutionPref in SUBSTITUTION_PREFS ? body.substitutionPref : 'call',
+          deliveryType,
+          // Gün öğlen UTC olarak saklanır → hangi saat diliminde gösterilirse gösterilsin aynı gün kalır
+          slotDate: deliveryType === 'scheduled' ? `${body.slotDate}T12:00:00.000Z` : undefined,
+          slotLabel: deliveryType === 'scheduled' ? body.slotLabel : undefined,
+          lat: hasPin ? lat : undefined,
+          lng: hasPin ? lng : undefined,
+          contactless: Boolean(body.contactless),
+          dontRingBell: Boolean(body.dontRingBell),
+          contractAcceptedAt: now.toISOString(),
+          stockDeducted: tracked,
+        },
+      }),
+    )
+
+    // Sipariş oluştu → stok düş. Hata siparişi bozmaz (müşteri tekrar denerse mükerrer sipariş olur)
+    if (tracked) {
+      await deductStock(payload, quote.lines.map((l) => ({ product: l.productId, quantity: l.quantity }))).catch((err) =>
+        payload.logger.error({ err }, `[stock] ${order.orderNumber} stok düşülemedi`),
+      )
+    }
 
     if (couponId && quote.discountSource === 'coupon') {
       const c = await payload.findByID({ collection: 'coupons', id: couponId, overrideAccess: true })
@@ -304,20 +326,33 @@ export const checkoutEndpoint: Endpoint = {
   },
 }
 
-/** GET /api/orders/track/:code — herkese açık takip (adres/telefon döndürmez) */
+/**
+ * GET /api/orders/track/:code — herkese açık takip (adres/müşteri telefonu döndürmez).
+ * Takip kodu (rastgele) tek başına yeter. Sipariş no tahmin edilebilir → ?phone=son 4 hane şart;
+ * yanıtta trackingCode döner, istemci takip koduyla devam eder.
+ */
 export const trackEndpoint: Endpoint = {
   path: '/track/:code',
   method: 'get',
   handler: async (req) => {
-    const code = String(req.routeParams?.code ?? '').toUpperCase()
+    const code = String(req.routeParams?.code ?? '').toUpperCase().trim()
+    const byOrderNumber = isOrderNumber(code)
     const { docs } = await req.payload.find({
       collection: 'orders',
-      where: { or: [{ trackingCode: { equals: code } }, { orderNumber: { equals: code } }] },
+      where: byOrderNumber ? { orderNumber: { equals: code } } : { trackingCode: { equals: code } },
       limit: 1,
       depth: 1,
       overrideAccess: true,
     })
     const o = docs[0]
+    if (byOrderNumber) {
+      const phone = (req.query as Record<string, unknown> | undefined)?.phone
+      if (!phone) return json({ error: 'Sipariş numarasıyla takip için telefon numaranızın son 4 hanesini girin', needsPhone: true }, 403)
+      // Sipariş yok / telefon tutmuyor → aynı yanıt (sipariş no taramasını zorlaştırır)
+      const check = verifyPhoneLast4(o ? `o${o.id}` : `c${code}`, o?.phone, phone)
+      if (check === 'locked') return json({ error: 'Çok fazla hatalı deneme. Lütfen biraz sonra tekrar deneyin.', needsPhone: true }, 429)
+      if (check !== 'ok' || !o) return json({ error: 'Sipariş numarası veya telefonun son 4 hanesi eşleşmedi', needsPhone: true }, 403)
+    }
     if (!o) return json({ error: 'Sipariş bulunamadı' }, 404)
     const settings = await getSettings(req.payload)
     const courier = o.courier && typeof o.courier === 'object' ? o.courier : null
@@ -369,8 +404,15 @@ export const courierUpdateEndpoint: Endpoint = {
     const order = await req.payload.findByID({ collection: 'orders', id: body.orderId, depth: 0, overrideAccess: true }).catch(() => null)
     if (!order) return json({ error: 'Sipariş bulunamadı' }, 404)
     if (!isAdmin(req) && String(order.courier) !== String(req.user!.id)) return json({ error: 'Bu sipariş size atanmamış' }, 403)
-    const updated = await req.payload.update({ collection: 'orders', id: order.id, data: { status: body.status }, overrideAccess: true })
-    return json({ ok: true, status: updated.status })
+    try {
+      const updated = await req.payload.update({ collection: 'orders', id: order.id, data: { status: body.status }, overrideAccess: true })
+      return json({ ok: true, status: updated.status })
+    } catch (err) {
+      // Durum geçiş kuralı (Orders beforeChange) → Türkçe mesajı aynen ilet
+      const e = err as { status?: number; message?: string; data?: { errors?: { message?: string }[] } }
+      if (e.status && e.status < 500) return json({ error: e.data?.errors?.[0]?.message ?? e.message ?? 'Güncellenemedi' }, e.status)
+      throw err
+    }
   },
 }
 
@@ -422,8 +464,9 @@ export const rateEndpoint: Endpoint = {
     })
     const o = docs[0]
     // Sipariş yok / telefon tutmuyor → aynı yanıt (kod tahminini zorlaştırır)
-    const last4 = String(body.phoneLast4 ?? '').replace(/\D/g, '')
-    if (!o || last4.length !== 4 || !phoneDigits(o.phone).endsWith(last4)) return json({ error: 'Telefon numarasının son 4 hanesi eşleşmedi' }, 403)
+    const check = verifyPhoneLast4(o ? `o${o.id}` : `c${code}`, o?.phone, body.phoneLast4)
+    if (check === 'locked') return json({ error: 'Çok fazla hatalı deneme. Lütfen biraz sonra tekrar deneyin.' }, 429)
+    if (check !== 'ok' || !o) return json({ error: 'Telefon numarasının son 4 hanesi eşleşmedi' }, 403)
     if (o.status !== 'delivered') return json({ error: 'Değerlendirme teslimattan sonra yapılabilir' }, 400)
     if (o.ratedAt) return json({ error: 'Bu sipariş zaten değerlendirildi' }, 409)
 

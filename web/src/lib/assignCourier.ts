@@ -5,7 +5,7 @@ import type { Courier, Order } from '../payload-types'
 const ACTIVE: Order['status'][] = ['pending', 'confirmed', 'preparing', 'on_the_way']
 
 // Kuşbakışı mesafe (km)
-const distanceKm = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+export const distanceKm = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
   const R = 6371
   const dLat = ((b.lat - a.lat) * Math.PI) / 180
   const dLng = ((b.lng - a.lng) * Math.PI) / 180

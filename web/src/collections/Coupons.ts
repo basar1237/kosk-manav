@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { adminOnly } from '../access'
+import { normalizeCouponCode } from '../shared/coupon'
 
 export const Coupons: CollectionConfig = {
   slug: 'coupons',
@@ -9,7 +10,7 @@ export const Coupons: CollectionConfig = {
   // Kupon listesi gizli; doğrulama checkout/quote endpoint'inde sunucu tarafında yapılır
   access: { read: adminOnly, create: adminOnly, update: adminOnly, delete: adminOnly },
   hooks: {
-    beforeValidate: [({ data }) => (data?.code ? { ...data, code: String(data.code).toUpperCase().trim() } : data)],
+    beforeValidate: [({ data }) => (data?.code ? { ...data, code: normalizeCouponCode(String(data.code)) } : data)],
   },
   fields: [
     { name: 'code', label: 'Kod', type: 'text', required: true, unique: true },

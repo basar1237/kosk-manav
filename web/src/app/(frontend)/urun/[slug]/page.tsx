@@ -3,11 +3,14 @@ import { IconCash, IconMapPin, IconMotorbike, IconTruck } from '@tabler/icons-re
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
+import { JsonLd } from '@/components/seo/JsonLd'
+import { breadcrumbJsonLd, pageMetadata, productJsonLd } from '@/components/seo/site'
 import { FavoriteButton } from '@/components/shop/FavoriteButton'
 import { QtyControl } from '@/components/shop/ProductCard'
+import { ProductImage } from '@/components/shop/ProductImage'
 import { ProductGrid, SectionHeader } from '@/components/shop/ProductGrid'
 import { LinkAnchor } from '@/components/ui/links'
-import { getProducts, getSiteSettings, toCard } from '@/lib/data'
+import { getProducts, getSiteSettings, mediaUrl, toCard } from '@/lib/data'
 import { MONTHS, UNITS } from '@/shared/constants'
 import { formatTL, isInSeason } from '@/shared/pricing'
 
@@ -17,8 +20,15 @@ const findProduct = async (slug: string) => (await getProducts({ where: { slug: 
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await findProduct((await params).slug)
-  if (!p) return { title: 'Ürün bulunamadı' }
-  return { title: `${p.name} — ${formatTL(p.price)}/${p.unit}`, description: p.description ?? undefined }
+  if (!p) return { title: 'Ürün bulunamadı', robots: { index: false } }
+  return pageMetadata({
+    title: `${p.name} — ${formatTL(p.price)}/${p.unit}`,
+    description: p.description ?? `${p.name} ${formatTL(p.price)}/${p.unit} — Osmaniye Merkez'e kurye ile kapına. Kapıda nakit veya kartla öde.`,
+    path: `/urun/${p.slug ?? p.id}`,
+    // Paylaşımda büyük (orijinal) görsel; yoksa sitenin varsayılan OG görseli
+    image: mediaUrl(p.images?.[0]),
+    imageAlt: p.name,
+  })
 }
 
 export default async function ProductPage({ params }: Props) {
@@ -31,9 +41,19 @@ export default async function ProductPage({ params }: Props) {
   const related = (await getProducts({ where: { category: { equals: categoryId }, id: { not_equals: p.id } }, limit: 10 })).map(toCard)
   const unit = UNITS[p.unit].label
   const discount = card.compareAtPrice ? Math.round((1 - card.price / card.compareAtPrice) * 100) : 0
+  const cat = typeof p.category === 'object' ? p.category : null
+  const path = `/urun/${p.slug ?? p.id}`
 
   return (
     <div className="km-container km-section">
+      <JsonLd data={productJsonLd(p, { image: mediaUrl(p.images?.[0]), categoryName: card.categoryName })} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Ana Sayfa', path: '/' },
+          ...(cat?.slug ? [{ name: cat.name, path: `/kategori/${cat.slug}` }] : []),
+          { name: p.name, path },
+        ])}
+      />
       <Group gap={6} fz="sm" c="dimmed" mb="md">
         <LinkAnchor href="/" c="dimmed" fz="sm">
           Ana Sayfa
@@ -53,8 +73,7 @@ export default async function ProductPage({ params }: Props) {
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing={{ base: 'lg', md: 48 }}>
         <div className="km-card" style={{ ['--tile' as string]: card.categoryColor ?? '#edfaf0', borderRadius: 28 }}>
           <div className="km-emoji-tile" style={{ fontSize: 180 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {card.image ? <img src={card.image} alt={p.name} /> : <span aria-hidden>{card.emoji}</span>}
+            <ProductImage src={card.image} alt={p.name} emoji={card.emoji} />
           </div>
         </div>
 
@@ -71,7 +90,10 @@ export default async function ProductPage({ params }: Props) {
             <Text fz={36} fw={900} c="forest.8">
               {formatTL(p.price)}
             </Text>
-            <Text c="dimmed">/ {unit}</Text>
+            <Text c="dimmed">
+              / {unit}
+              {card.approxNote && ` (${card.approxNote})`}
+            </Text>
             {card.compareAtPrice && (
               <Text c="dimmed" td="line-through" fz="lg">
                 {formatTL(card.compareAtPrice)}

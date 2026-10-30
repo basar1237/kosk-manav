@@ -8,11 +8,14 @@ import { useState } from 'react'
 
 type Frequency = 'once' | 'weekly' | 'daily'
 
+// Zaman damgası yalnızca state başlangıcında ve gönderimde okunur (render çıktısını etkilemez)
+const nowMs = () => Date.now()
+
 export function BulkOrderForm() {
   const [sending, setSending] = useState(false)
   const [done, setDone] = useState(false)
   const form = useForm({
-    initialValues: { businessName: '', contactName: '', phone: '', email: '', address: '', frequency: 'weekly' as Frequency, items: '' },
+    initialValues: { businessName: '', contactName: '', phone: '', email: '', address: '', frequency: 'weekly' as Frequency, items: '', website: '' },
     validate: {
       businessName: (v) => (v.trim().length >= 2 ? null : 'İşletme / kurum adını girin'),
       contactName: (v) => (v.trim().length >= 3 ? null : 'Yetkili adını girin'),
@@ -21,6 +24,9 @@ export function BulkOrderForm() {
       items: (v) => (v.trim().length >= 5 ? null : 'İstediğiniz ürünleri ve miktarları yazın'),
     },
   })
+
+  // Formun açıldığı an — çok hızlı (bot) gönderimleri ayırt etmek için sunucuya geçen süre gönderilir
+  const [startedAt, setStartedAt] = useState(nowMs)
 
   const onSubmit = form.onSubmit(async (v) => {
     setSending(true)
@@ -36,14 +42,22 @@ export function BulkOrderForm() {
           address: v.address.trim() || undefined,
           frequency: v.frequency,
           items: v.items.trim(),
+          website: v.website,
+          fillMs: nowMs() - startedAt,
         }),
       })
-      if (!res.ok) throw new Error()
+      if (!res.ok) {
+        // Sınır aşımı (429) veya spam reddi gibi durumlarda sunucunun mesajını göster
+        const j = (await res.json().catch(() => null)) as { error?: string; errors?: { message?: string }[] } | null
+        throw new Error(j?.error ?? j?.errors?.[0]?.message ?? '')
+      }
       form.reset()
+      setStartedAt(nowMs())
       setDone(true)
       notifications.show({ color: 'forest', title: 'Talebiniz alındı 🚚', message: 'Fiyat teklifimizle kısa sürede sizi arayacağız.' })
-    } catch {
-      notifications.show({ color: 'red', title: 'Gönderilemedi', message: 'Lütfen tekrar deneyin ya da bizi telefonla arayın.' })
+    } catch (e) {
+      const message = (e instanceof Error && e.message) || 'Lütfen tekrar deneyin ya da bizi telefonla arayın.'
+      notifications.show({ color: 'red', title: 'Gönderilemedi', message })
     } finally {
       setSending(false)
     }
@@ -76,6 +90,19 @@ export function BulkOrderForm() {
       </Text>
       <form onSubmit={onSubmit}>
         <Stack gap="sm">
+          {/* Bal küpü (honeypot): insanlar görmez, botlar doldurur. Doluysa sunucu reddeder. */}
+          <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}>
+            <label htmlFor="bulk-website">Bu alanı boş bırakın</label>
+            <input
+              id="bulk-website"
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={form.values.website}
+              onChange={(e) => form.setFieldValue('website', e.currentTarget.value)}
+            />
+          </div>
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
             <TextInput label="İşletme / kurum adı" placeholder="Örn. Lezzet Lokantası" withAsterisk {...form.getInputProps('businessName')} />
             <TextInput label="Yetkili" placeholder="Ad Soyad" withAsterisk {...form.getInputProps('contactName')} />

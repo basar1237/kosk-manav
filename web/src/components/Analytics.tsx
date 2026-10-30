@@ -1,9 +1,9 @@
 'use client'
 
 import Script from 'next/script'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
-import { CONSENT_CHANGE_EVENT, readConsent, type Consent } from '@/lib/consent'
+import { CONSENT_CHANGE_EVENT, readConsent, useConsent, type Consent } from '@/lib/consent'
 
 // Microsoft Clarity + Google Analytics 4 → "Analitik" rızası, Meta Pixel → "Pazarlama" rızası.
 // ID'ler .env'den gelir; ID boşsa ya da rıza yoksa script yüklenmez.
@@ -29,15 +29,10 @@ function applyToLoaded(c: Consent | null) {
 }
 
 export function Analytics() {
-  const [consent, setConsent] = useState<Consent | null>(null)
+  const consent = useConsent()
 
   useEffect(() => {
-    setConsent(readConsent())
-    const onChange = (e: Event) => {
-      const c = (e as CustomEvent<Consent>).detail ?? readConsent()
-      setConsent(c)
-      applyToLoaded(c)
-    }
+    const onChange = (e: Event) => applyToLoaded((e as CustomEvent<Consent>).detail ?? readConsent())
     window.addEventListener(CONSENT_CHANGE_EVENT, onChange)
     return () => window.removeEventListener(CONSENT_CHANGE_EVENT, onChange)
   }, [])
@@ -48,7 +43,8 @@ export function Analytics() {
   return (
     <>
       {analytics && CLARITY_ID && (
-        <Script id="clarity" strategy="afterInteractive">
+        // id "clarity" olmaz: window.clarity global'ini DOM elemanıyla gölgeler, Clarity hiç başlamaz
+        <Script id="ms-clarity" strategy="afterInteractive">
           {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${CLARITY_ID}");window.clarity("consent");`}
         </Script>
       )}

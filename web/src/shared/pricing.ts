@@ -3,6 +3,7 @@
 // kullanıcıya önizleme gösterir, böylece ekranda görülen = faturalanan.
 
 import type { DeliveryVehicle, Unit } from './constants'
+import { turkeyParts } from './schedule'
 
 export type BulkTier = { minQty: number; unitPrice: number }
 
@@ -66,7 +67,8 @@ export const DEFAULT_PRICING: PricingSettings = {
   ],
 }
 
-export const round2 = (n: number) => Math.round(n * 100) / 100
+// toPrecision: 1.005 * 100 = 100.49999… kayan nokta hatası yüzünden aşağı yuvarlanmasın
+export const round2 = (n: number) => Math.round(Number((n * 100).toPrecision(15))) / 100
 
 export const formatTL = (n: number) =>
   new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 2 }).format(n)
@@ -171,9 +173,9 @@ export function computeFinalTotal(items: DeliveredLine[], discount = 0, delivery
   return { subtotal, discount: finalDiscount, total: round2(subtotal - finalDiscount + Math.max(0, deliveryFee)) }
 }
 
-// Bu ay mevsiminde mi? (seasonMonths: 1..12 string dizisi)
+// Bu ay mevsiminde mi? (seasonMonths: 1..12 string dizisi). Ay Türkiye saatine göre (sunucu UTC olabilir).
 export function isInSeason(seasonMonths: (string | number)[] | null | undefined, date = new Date()) {
   if (!seasonMonths || seasonMonths.length === 0) return false
-  const m = date.getMonth() + 1
+  const m = Number(turkeyParts(date).ymd.slice(5, 7))
   return seasonMonths.map(Number).includes(m)
 }

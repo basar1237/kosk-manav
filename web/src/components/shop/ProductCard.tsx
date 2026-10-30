@@ -4,15 +4,16 @@ import { ActionIcon, Badge, Button, Group, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { IconMinus, IconPlus, IconShoppingBagPlus } from '@tabler/icons-react'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
 
 import type { ProductCardData } from '@/lib/data'
 import { trackEvent } from '@/lib/track'
+import { useHydrated } from '@/lib/useHydrated'
 import { UNITS } from '@/shared/constants'
 import { effectiveUnitPrice, formatTL, round2 } from '@/shared/pricing'
 import { useCart, type CartItem } from '@/store/cart'
 
 import { FavoriteButton } from './FavoriteButton'
+import { ProductImage } from './ProductImage'
 
 export const cartItemFrom = (p: ProductCardData) => ({
   productId: p.id,
@@ -27,8 +28,7 @@ export const cartItemFrom = (p: ProductCardData) => ({
 })
 
 function useCartLine(product: ProductCardData) {
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const mounted = useHydrated()
   const line = useCart((s) => s.items.find((i) => i.productId === product.id))
   const add = useCart((s) => s.add)
   const increment = useCart((s) => s.increment)
@@ -122,7 +122,7 @@ function CardUnitLine({ product }: { product: ProductCardData }) {
   if (!line) {
     return (
       <Text fz={12} c="dimmed">
-        1 {UNITS[product.unit].label}
+        {product.approxNote ?? `1 ${UNITS[product.unit].label}`}
         {product.bulkTiers.length > 0 && ' • toplu fiyat'}
       </Text>
     )
@@ -141,14 +141,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
     <div className="km-pcard">
       <div className="km-pcard-img" style={{ ['--tile' as string]: product.categoryColor ?? '#edfaf0' }}>
         <Link href={`/urun/${product.slug}`} aria-label={product.name}>
-          {product.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={product.image} alt={product.name} loading="lazy" />
-          ) : (
-            <span className="km-pcard-emoji" aria-hidden>
-              {product.emoji ?? '🥬'}
-            </span>
-          )}
+          <ProductImage src={product.image} alt={product.name} emoji={product.emoji ?? '🥬'} emojiClassName="km-pcard-emoji" loading="lazy" />
         </Link>
         {discount > 0 && (
           <Badge className="km-pcard-badge" color="tomato" radius="sm" size="md">

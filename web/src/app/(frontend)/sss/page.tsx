@@ -2,6 +2,8 @@ import { Button, Grid, GridCol, Paper, Stack, Text, Title } from '@mantine/core'
 import type { Metadata } from 'next'
 
 import { FaqAccordion } from '@/components/forms/FaqAccordion'
+import { JsonLd } from '@/components/seo/JsonLd'
+import { faqJsonLd, pageMetadata } from '@/components/seo/site'
 import { LinkButton } from '@/components/ui/links'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { getPage, getSiteSettings } from '@/lib/data'
@@ -9,6 +11,7 @@ import { getPage, getSiteSettings } from '@/lib/data'
 export const revalidate = 300
 
 export const metadata: Metadata = {
+  ...pageMetadata({ path: '/sss' }),
   title: 'Sıkça Sorulan Sorular',
   description: 'Köşk Manav teslimat, ödeme, iade ve sipariş takibi hakkında sıkça sorulan sorular.',
 }
@@ -20,6 +23,7 @@ export default async function FaqPage() {
 
   return (
     <>
+      {items.length > 0 && <JsonLd data={faqJsonLd(items)} />}
       <PageHeader
         title={page?.title || 'Sıkça Sorulan Sorular'}
         subtitle={page?.summary || 'Teslimat, ödeme ve iade hakkında merak ettikleriniz.'}

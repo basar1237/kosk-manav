@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 
 const FALLBACK_ADMIN_EMAIL = process.env.ORDER_NOTIFY_EMAIL || 'basaryldrm1237@gmail.com'
 
-export const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 export function emailLayout(title: string, bodyHtml: string) {
   return `<!doctype html><html><body style="margin:0;background:#f3f7f4;font-family:Segoe UI,Arial,sans-serif;color:#10231b">
@@ -34,11 +34,15 @@ async function sendTelegram(text: string) {
   const chatId = process.env.TELEGRAM_CHAT_ID
   if (!token || !chatId) return
   try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    // Telegram mesaj sınırı 4096 karakter; aşan mesaj sessizce reddedilir. Zaman aşımı: bildirim siparişi bekletmesin
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+      body: JSON.stringify({ chat_id: chatId, text: text.length > 4000 ? `${text.slice(0, 4000)}
+…` : text, disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(8000),
     })
+    if (!res.ok) console.error('[notify] telegram hatası', res.status, await res.text().catch(() => ''))
   } catch (err) {
     console.error('[notify] telegram hatası', err)
   }
@@ -72,7 +76,8 @@ export async function notifyCustomer(payload: Payload, to: string | null | undef
  */
 export async function sendSms(to: string | null | undefined, text: string) {
   const gsm = (to ?? '').replace(/\D/g, '').replace(/^90/, '').replace(/^0/, '')
-  if (gsm.length !== 10) return false
+  // Sadece cep numarası (5xx) — sabit hatta SMS gitmez
+  if (gsm.length !== 10 || !gsm.startsWith('5')) return false
   const usercode = process.env.NETGSM_USERCODE
   const password = process.env.NETGSM_PASSWORD
   const header = process.env.NETGSM_HEADER

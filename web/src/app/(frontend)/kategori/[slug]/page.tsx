@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { JsonLd } from '@/components/seo/JsonLd'
+import { breadcrumbJsonLd, pageMetadata } from '@/components/seo/site'
 import { BannerSlide } from '@/components/shop/HeroCarousel'
 import { ProductBrowser } from '@/components/shop/ProductBrowser'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -12,7 +13,14 @@ type Props = { params: Promise<{ slug: string }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const cat = (await getCategories()).find((c) => c.slug === slug)
-  return { title: cat ? `${cat.name} — Osmaniye online manav` : 'Kategori', description: cat?.description ?? undefined }
+  if (!cat) return { title: 'Kategori bulunamadı', robots: { index: false } }
+  return pageMetadata({
+    title: `${cat.name} — Osmaniye online manav`,
+    description: cat.description ?? `${cat.name}: günlük taze, Osmaniye Merkez'e kurye ile kapına. Kapıda nakit veya kartla öde.`,
+    path: `/kategori/${cat.slug}`,
+    image: mediaUrl(cat.image),
+    imageAlt: cat.name,
+  })
 }
 
 export default async function CategoryPage({ params }: Props) {
@@ -24,6 +32,13 @@ export default async function CategoryPage({ params }: Props) {
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Ana Sayfa', path: '/' },
+          { name: 'Ürünler', path: '/urunler' },
+          { name: category.name, path: `/kategori/${category.slug}` },
+        ])}
+      />
       <PageHeader
         image={mediaUrl(category.image, 'card') ?? 'urunler'}
         title={`${category.emoji ?? ''} ${category.name}`}

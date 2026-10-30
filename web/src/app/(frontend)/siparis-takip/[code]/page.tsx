@@ -9,7 +9,7 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
   const { yeni } = await searchParams
   return (
     <div className="km-container km-section">
-      <TrackView code={decodeURIComponent(code)} isNew={yeni === '1'} />
+      <TrackView key={code} code={decodeURIComponent(code)} isNew={yeni === '1'} />
     </div>
   )
 }

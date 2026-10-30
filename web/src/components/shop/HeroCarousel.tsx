@@ -4,7 +4,7 @@ import { Carousel } from '@mantine/carousel'
 import { Badge, Button, Stack, Text, Title } from '@mantine/core'
 import Autoplay from 'embla-carousel-autoplay'
 import Link from 'next/link'
-import { useRef } from 'react'
+import { useState } from 'react'
 
 export type BannerData = {
   id: number
@@ -82,13 +82,14 @@ export function BannerSlide({ b, compact = false }: { b: BannerData; compact?: b
 }
 
 export function HeroCarousel({ banners }: { banners: BannerData[] }) {
-  const autoplay = useRef(Autoplay({ delay: 5000, stopOnInteraction: false }))
+  // Eklenti bir kez oluşturulur (her render'da yeni örnek Embla'yı yeniden başlatmasın)
+  const [autoplay] = useState(() => Autoplay({ delay: 5000, stopOnInteraction: false }))
   if (!banners.length) return null
   return (
     <Carousel
       withIndicators
       emblaOptions={{ loop: true }}
-      plugins={[autoplay.current]}
+      plugins={[autoplay]}
       slideGap="md"
       styles={{ indicator: { background: '#fff', width: 10, height: 10 }, controls: { padding: '0 12px' } }}
     >

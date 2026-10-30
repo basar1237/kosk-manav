@@ -35,7 +35,7 @@ for (const [placement, slides] of Object.entries(SLIDES)) {
     const up = await fetch(`${B}/api/media`, { method: 'POST', headers: auth, body: fd })
     const media = await up.json()
     if (!up.ok) { console.log('yükleme hatası', up.status, JSON.stringify(media).slice(0, 300)); continue }
-    const { key, ...data } = s
+    const { key: _key, ...data } = s
     const pr = await fetch(`${B}/api/banners/${b.id}`, { method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, image: media.doc.id }) })
     console.log(pr.status, placement, s.title, '->', media.doc.filename)
   }

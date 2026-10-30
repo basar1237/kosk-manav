@@ -1,10 +1,12 @@
 import { Box, Group, SimpleGrid, Text, Title } from '@mantine/core'
 import { IconBolt, IconCash, IconLeaf, IconTruck } from '@tabler/icons-react'
+import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { FrequentlyBought } from '@/components/shop/FrequentlyBought'
 import { BannerSlide, HeroCarousel } from '@/components/shop/HeroCarousel'
 import { ProductGrid, SectionHeader } from '@/components/shop/ProductGrid'
+import { pageMetadata } from '@/components/seo/site'
 import { LinkButton } from '@/components/ui/links'
 import {
   getBanners,
@@ -20,6 +22,8 @@ import {
 import { formatTL } from '@/shared/pricing'
 
 export const revalidate = 60
+
+export const metadata: Metadata = pageMetadata({ path: '/' })
 
 export default async function HomePage() {
   const [settings, categories, hero, middle, seasonal, featured, discounted, bulkCat] = await Promise.all([

@@ -68,6 +68,22 @@ pnpm dev     # http://localhost:3000  ve  http://localhost:3000/admin
 | `pnpm generate:importmap` | Panelde özel bileşen eklenince import map'i yeniler |
 | `pnpm payload <komut>` | Payload CLI (örn. `migrate:create`, `migrate`) |
 | `pnpm typecheck` / `pnpm lint` | Tip ve lint kontrolü |
+| `pnpm test` | Birim testleri (Vitest, veritabanı gerekmez) |
+| `pnpm test:e2e` | Uçtan uca duman testi (Playwright, çalışan sunucu gerekir) |
+
+## Test ve lint
+
+- **Birim testleri:** `pnpm test` → `src/shared/*.test.ts` (fiyat/indirim/teslimat ücreti, çalışma saatleri ve randevu aralıkları, Türkçe arama). Sunucu ve veritabanı gerekmez. İzleme modu: `pnpm test:watch`. Ayar: `web/vitest.config.mts`.
+- **E2E duman testi:** `web/e2e/smoke.spec.ts` ana sayfa → ürün listesi → sepete ekle → sepet → ödeme sayfası akışını dener; **sipariş göndermez**. Sunucuyu kendisi başlatmaz:
+
+  ```bash
+  pnpm dev                 # 1. terminal (seed edilmiş veriyle)
+  pnpm test:e2e            # 2. terminal
+  E2E_BASE_URL=https://onizleme-adresi pnpm test:e2e   # başka bir ortama karşı
+  ```
+
+  Tarayıcı kurulu değilse bir kez `pnpm exec playwright install chromium`. Ayar: `web/playwright.config.ts`.
+- **Lint:** `pnpm lint` — ESLint 9 flat config (`web/eslint.config.mjs`), `eslint-config-next/core-web-vitals` + `eslint-config-next/typescript`. Üretilen dosyalar (`src/payload-types.ts`, `src/app/(payload)/**`, `src/migrations/**`) hariç tutulur.
 
 ## Sıfırdan başlamak
 
@@ -79,7 +95,7 @@ Lokal veritabanını sıfırlamak için `pnpm dev` sürecini durdurun, `web/kosk
 - **Panelde koleksiyon değişikliği görünmüyor:** `pnpm devsafe` ile başlatın. Lokal SQLite'ta şema geliştirme modunda otomatik güncellenir.
 - **E-posta gelmiyor:** SMTP boşsa e-posta gönderilmez, terminalde görünür. Bkz. [07-bildirimler.md](07-bildirimler.md)
 - **Telefondan lokal siteye erişim (mobil test):** Bilgisayarın yerel IP adresini kullanın (`http://192.168.x.x:3000`). Ayrıntı için [10-mobil-uygulama.md](10-mobil-uygulama.md).
-- **Lokalde `pnpm payload migrate` çalıştırmayın.** Migration dosyaları Postgres içindir. Bkz. [09-vercel-yayina-alma.md](09-vercel-yayina-alma.md)
+- **SQLite kullanıyorsanız `pnpm payload migrate` çalıştırmayın.** Migration dosyaları Postgres içindir (lokal Postgres için aşağıdaki nota bakın). Bkz. [09-vercel-yayina-alma.md](09-vercel-yayina-alma.md)
 
 ## Not: Yerelde Postgres önerilir (28 Eki 2026)
 

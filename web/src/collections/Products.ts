@@ -1,22 +1,31 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 
 import { adminOnly, publishedOrAdmin } from '../access'
 import { revalidateOnChange, revalidateOnDelete } from '../lib/revalidate'
 import { MONTHS, UNITS } from '../shared/constants'
 import { slugField } from '../lib/slug'
 
+// Stok takibi: miktar 0'a inince satışa kapat; otomatik kapanmış ürüne tekrar stok girilince aç
+const syncInStock: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
+  const qty = data.stockQty !== undefined ? data.stockQty : originalDoc?.stockQty
+  if (qty == null || qty === '') return data
+  if (Number(qty) <= 0) data.inStock = false
+  else if (originalDoc?.stockQty != null && originalDoc.stockQty <= 0 && originalDoc.inStock === false && data.inStock !== true) data.inStock = true
+  return data
+}
+
 export const Products: CollectionConfig = {
   slug: 'products',
   labels: { singular: 'Ürün', plural: 'Ürünler' },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'category', 'price', 'unit', 'inStock', 'isSeasonal', 'active'],
+    defaultColumns: ['name', 'category', 'price', 'unit', 'inStock', 'stockQty', 'isSeasonal', 'active'],
     group: 'Mağaza',
     listSearchableFields: ['name', 'slug'],
   },
   defaultSort: 'sortOrder',
   access: { read: publishedOrAdmin('active'), create: adminOnly, update: adminOnly, delete: adminOnly },
-  hooks: { afterChange: [revalidateOnChange], afterDelete: [revalidateOnDelete] },
+  hooks: { beforeChange: [syncInStock], afterChange: [revalidateOnChange], afterDelete: [revalidateOnDelete] },
   fields: [
     {
       type: 'tabs',
@@ -120,6 +129,20 @@ export const Products: CollectionConfig = {
     slugField('name'),
     { name: 'active', label: 'Yayında', type: 'checkbox', defaultValue: true, admin: { position: 'sidebar' } },
     { name: 'inStock', label: 'Stokta', type: 'checkbox', defaultValue: true, admin: { position: 'sidebar' } },
+    {
+      name: 'stockQty',
+      label: 'Stok miktarı',
+      type: 'number',
+      min: 0,
+      admin: { position: 'sidebar', description: 'Boş = takip yok. Ürünün biriminde (kg/adet…). Siparişte düşer, iptalde geri eklenir; 0 olunca satışa kapanır.' },
+    },
+    {
+      name: 'lowStockThreshold',
+      label: 'Az stok uyarı eşiği',
+      type: 'number',
+      min: 0,
+      admin: { position: 'sidebar', description: 'Stok bu miktara inince yöneticiye bildirim gider' },
+    },
     { name: 'sortOrder', label: 'Sıra', type: 'number', defaultValue: 0, admin: { position: 'sidebar' } },
   ],
 }

@@ -2,6 +2,7 @@ import { Badge, Box, Group, Paper, SimpleGrid, Stack, Text, ThemeIcon, Title } f
 import { IconBolt, IconCar, IconHeartHandshake, IconLeaf, IconMapPin, IconMotorbike, IconShieldCheck } from '@tabler/icons-react'
 import type { Metadata } from 'next'
 
+import { pageMetadata } from '@/components/seo/site'
 import { LinkButton } from '@/components/ui/links'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { getSiteSettings } from '@/lib/data'
@@ -10,6 +11,7 @@ import { formatTL } from '@/shared/pricing'
 export const revalidate = 300
 
 export const metadata: Metadata = {
+  ...pageMetadata({ path: '/hakkimizda' }),
   title: 'Hakkımızda',
   description:
     'Köşk Manav: Osmaniye Merkez’de mahallenin köşk manavı, artık online. Taze, yerel, hızlı ve güvenilir meyve-sebze alışverişi kapınızda.',

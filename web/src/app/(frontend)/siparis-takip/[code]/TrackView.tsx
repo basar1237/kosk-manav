@@ -9,6 +9,8 @@ import { LinkButton } from '@/components/ui/links'
 import { DELIVERY_VEHICLES, ISSUE_TYPES, ORDER_FLOW, ORDER_STATUSES, PAYMENT_METHODS, type IssueType, type OrderStatus } from '@/shared/constants'
 import { formatTL } from '@/shared/pricing'
 
+import { TrackForm } from '../TrackForm'
+
 type TrackData = {
   orderNumber: string
   trackingCode: string
@@ -134,29 +136,46 @@ function RateBox({ code, rated, initialRating }: { code: string; rated: boolean;
 export function TrackView({ code, isNew }: { code: string; isNew: boolean }) {
   const [data, setData] = useState<TrackData | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Sipariş no ile açıldıysa sunucu telefon doğrulaması ister → formda son 4 hane sorulur
+  const [needsPhone, setNeedsPhone] = useState(false)
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/orders/track/${encodeURIComponent(code)}`, { cache: 'no-store' })
-      const j = await res.json()
-      if (!res.ok) setError(j.error ?? 'Sipariş bulunamadı')
-      else {
-        setData(j)
-        setError(null)
-      }
-    } catch {
-      setError('Bağlantı hatası')
-    }
-  }, [code])
+  // State yalnızca yanıt geldiğinde (promise callback'lerinde) güncellenir
+  const load = useCallback(
+    () =>
+      fetch(`/api/orders/track/${encodeURIComponent(code)}`, { cache: 'no-store' })
+        .then(async (res) => ({ res, j: await res.json() }))
+        .then(({ res, j }) => {
+          if (!res.ok) {
+            setError(j.error ?? 'Sipariş bulunamadı')
+            setNeedsPhone(Boolean(j.needsPhone))
+          } else {
+            setData(j)
+            setError(null)
+          }
+        })
+        .catch(() => setError('Bağlantı hatası')),
+    [code],
+  )
 
   // Yoldayken 10 sn'de bir, diğer durumlarda 30 sn'de bir yenile
   useEffect(() => {
     void load()
     const ms = data?.status === 'on_the_way' ? 10000 : 30000
-    if (data?.status === 'delivered' || data?.status === 'cancelled') return
+    if (needsPhone || data?.status === 'delivered' || data?.status === 'cancelled') return
     const t = setInterval(load, ms)
     return () => clearInterval(t)
-  }, [load, data?.status])
+  }, [load, data?.status, needsPhone])
+
+  if (needsPhone) {
+    return (
+      <Paper p="xl" withBorder maw={520} mx="auto">
+        <Text fw={700} mb="sm">
+          Sipariş {code}
+        </Text>
+        <TrackForm initialCode={code} />
+      </Paper>
+    )
+  }
 
   if (error) {
     return (

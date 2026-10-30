@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { adminOnly, adminOrSelf } from '../access'
+import { adminOnly, adminOrSelf, LOGIN_LOCK } from '../access'
 import { courierLocationEndpoint } from '../endpoints/courier'
 
 // Kuryeler: kurye uygulaması / /kurye sayfası ile giriş yapar, CMS paneline GİREMEZ.
@@ -12,12 +12,14 @@ export const Couriers: CollectionConfig = {
   auth: {
     tokenExpiration: 60 * 60 * 24 * 7,
     cookies: { sameSite: 'Lax' },
+    ...LOGIN_LOCK,
   },
   access: {
     create: adminOnly,
     read: adminOrSelf('couriers'),
     update: adminOnly,
     delete: adminOnly,
+    unlock: adminOnly,
   },
   endpoints: [courierLocationEndpoint],
   fields: [

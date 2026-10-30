@@ -5,7 +5,7 @@ import { IconCookie } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
-import { CONSENT_OPEN_EVENT, openConsentPreferences, readConsent, saveConsent } from '@/lib/consent'
+import { CONSENT_OPEN_EVENT, openConsentPreferences, readConsent, saveConsent, useConsent } from '@/lib/consent'
 
 const POLICY_HREF = '/sayfa/cerez-politikasi'
 
@@ -16,14 +16,14 @@ const CATEGORIES = [
 ] as const
 
 export function CookieConsent() {
-  const [showBar, setShowBar] = useState(false)
+  // Bar yalnızca istemcide, kayıtlı rıza yoksa görünür (SSR/hydration'da consent `undefined`);
+  // seçim kaydedilince consent dolar ve bar kendiliğinden kapanır
+  const showBar = useConsent() === null
   const [modal, setModal] = useState(false)
   const [analytics, setAnalytics] = useState(false)
   const [marketing, setMarketing] = useState(false)
 
   useEffect(() => {
-    const c = readConsent()
-    if (!c) setShowBar(true)
     const onOpen = () => {
       const cur = readConsent()
       setAnalytics(cur?.analytics ?? false)
@@ -36,7 +36,6 @@ export function CookieConsent() {
 
   const decide = (choice: { analytics: boolean; marketing: boolean }) => {
     saveConsent(choice)
-    setShowBar(false)
     setModal(false)
   }
 

@@ -12,6 +12,10 @@ export const isAdmin = (req: PayloadRequest) => authCollection(req) === 'users'
 export const isCourier = (req: PayloadRequest) => authCollection(req) === 'couriers'
 export const isCustomer = (req: PayloadRequest) => authCollection(req) === 'customers'
 
+// Kaba kuvvet (brute-force) koruması: 5 hatalı denemede hesap 15 dk kilitlenir.
+// Üç giriş koleksiyonunun auth ayarına yayılır. Kilidi panelden yalnızca yönetici açabilir (access.unlock).
+export const LOGIN_LOCK = { maxLoginAttempts: 5, lockTime: 15 * 60 * 1000 } as const
+
 export const anyone: Access = () => true
 export const adminOnly: Access = ({ req }) => isAdmin(req)
 export const adminFieldOnly: FieldAccess = ({ req }) => isAdmin(req)

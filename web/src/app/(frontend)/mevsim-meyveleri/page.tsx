@@ -1,6 +1,7 @@
 import { Badge, Group, Paper, SimpleGrid, Text } from '@mantine/core'
 import type { Metadata } from 'next'
 
+import { pageMetadata } from '@/components/seo/site'
 import { ProductBrowser } from '@/components/shop/ProductBrowser'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { getProducts, toCard } from '@/lib/data'
@@ -8,6 +9,7 @@ import { MONTHS } from '@/shared/constants'
 import { isInSeason } from '@/shared/pricing'
 
 export const metadata: Metadata = {
+  ...pageMetadata({ path: '/mevsim-meyveleri' }),
   title: 'Mevsim Meyveleri',
   description: 'Kavun, karpuz, nar, mandalina… Mevsimi gelen meyveler tam lezzetinde Köşk Manav’da.',
 }

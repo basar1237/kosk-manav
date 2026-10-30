@@ -45,6 +45,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { StatusBadge } from '@/components/account/StatusBadge'
 import { useAuth } from '@/components/auth/AuthProvider'
+import { loginErrorOf } from '@/lib/loginError'
 import type { Courier, Order } from '@/payload-types'
 import { PAYMENT_METHODS, SUBSTITUTION_PREFS, UNITS, type PaymentMethod, type SubstitutionPref, type Unit } from '@/shared/constants'
 import { computeFinalTotal, formatTL } from '@/shared/pricing'
@@ -107,7 +108,10 @@ function CourierLogin({ onLogin }: { onLogin: (c: Courier) => void }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: v.email.trim(), password: v.password }),
       })
-      if (!res.ok) throw new Error()
+      if (!res.ok) {
+        setError(await loginErrorOf(res))
+        return
+      }
       const j = await res.json()
       onLogin(j.user)
       // Kurye girişi müşteri oturum çerezinin yerine geçer → başlığı senkronla
@@ -156,8 +160,19 @@ function CourierLogin({ onLogin }: { onLogin: (c: Courier) => void }) {
   )
 }
 
+// Paylaşım açıkken sayfa yenilendiyse kaldığı yerden devam edilir
+const wasSharing = () => {
+  try {
+    return typeof window !== 'undefined' && 'geolocation' in navigator && localStorage.getItem(SHARE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 function useLocationSharing() {
-  const [sharing, setSharing] = useState(false)
+  // Dashboard yalnızca istemcide (oturum kontrolü bittikten sonra) çizilir → localStorage ilk render'da okunabilir
+  const [resume] = useState(wasSharing)
+  const [sharing, setSharing] = useState(resume)
   const [lastSent, setLastSent] = useState<Date | null>(null)
   const [error, setError] = useState<string | null>(null)
   const watchId = useRef<number | null>(null)
@@ -171,12 +186,8 @@ function useLocationSharing() {
     wakeLock.current = null
   }
 
-  const start = useCallback(() => {
-    if (!('geolocation' in navigator)) {
-      setError('Bu cihaz konum paylaşımını desteklemiyor.')
-      return
-    }
-    setError(null)
+  // Konum izleme + ekran kilidi (yalnızca tarayıcı API'leri; state'i callback'lerde günceller)
+  const watch = useCallback(() => {
     lastSentAt.current = 0
     watchId.current = navigator.geolocation.watchPosition(
       (pos) => {
@@ -211,11 +222,20 @@ function useLocationSharing() {
       ?.request('screen')
       .then((l) => (wakeLock.current = l))
       .catch(() => {})
+  }, [])
+
+  const start = useCallback(() => {
+    if (!('geolocation' in navigator)) {
+      setError('Bu cihaz konum paylaşımını desteklemiyor.')
+      return
+    }
+    setError(null)
+    watch()
     setSharing(true)
     try {
       localStorage.setItem(SHARE_KEY, '1')
     } catch {}
-  }, [])
+  }, [watch])
 
   const stop = useCallback(async () => {
     stopWatch()
@@ -228,13 +248,9 @@ function useLocationSharing() {
 
   // Sayfa yenilense de paylaşım açık kalsın
   useEffect(() => {
-    let wasOn = false
-    try {
-      wasOn = localStorage.getItem(SHARE_KEY) === '1'
-    } catch {}
-    if (wasOn) start()
+    if (resume) watch()
     return () => stopWatch()
-  }, [start])
+  }, [resume, watch])
 
   return { sharing, lastSent, error, start, stop }
 }
@@ -248,19 +264,24 @@ function Dashboard({ courier, onLogout }: { courier: Courier; onLogout: () => vo
   const [confirm, setConfirm] = useState<{ order: Order; status: 'on_the_way' | 'delivered' } | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch('/api/orders?where[status][in]=confirmed,preparing,on_the_way&depth=0&sort=createdAt&limit=50', { credentials: 'include' })
-      if (!res.ok) throw new Error()
-      const j = await res.json()
-      setOrders(j.docs ?? [])
-      setLoadError(false)
-      setUpdatedAt(new Date())
-    } catch {
-      setLoadError(true)
-      setOrders((o) => o ?? [])
-    }
-  }, [])
+  const load = useCallback(
+    () =>
+      fetch('/api/orders?where[status][in]=confirmed,preparing,on_the_way&depth=0&sort=createdAt&limit=50', { credentials: 'include' })
+        .then((res) => {
+          if (!res.ok) throw new Error()
+          return res.json()
+        })
+        .then((j) => {
+          setOrders(j.docs ?? [])
+          setLoadError(false)
+          setUpdatedAt(new Date())
+        })
+        .catch(() => {
+          setLoadError(true)
+          setOrders((o) => o ?? [])
+        }),
+    [],
+  )
 
   useEffect(() => {
     void load()

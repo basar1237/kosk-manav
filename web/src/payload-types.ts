@@ -252,6 +252,10 @@ export interface Order {
   issueNote?: string | null;
   contractAcceptedAt?: string | null;
   deliveredAt?: string | null;
+  /**
+   * İptalde miktarlar stoğa geri eklenir
+   */
+  stockDeducted?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -293,6 +297,8 @@ export interface Courier {
   collection: 'couriers';
 }
 /**
+ * Siteye / uygulamaya üye müşteriler. Müşteriye özel indirim buradan tanımlanır.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "customers".
  */
@@ -300,6 +306,9 @@ export interface Customer {
   id: number;
   name: string;
   phone?: string | null;
+  /**
+   * Üye girişiyle verilen siparişlere uygulanır (0 = yok, en fazla %50). Kupon / kademe indirimiyle toplanmaz, en avantajlısı geçerli olur.
+   */
   discountPercent?: number | null;
   marketingConsent?: boolean | null;
   favorites?: (number | Product)[] | null;
@@ -370,6 +379,14 @@ export interface Product {
   slug?: string | null;
   active?: boolean | null;
   inStock?: boolean | null;
+  /**
+   * Boş = takip yok. Ürünün biriminde (kg/adet…). Siparişte düşer, iptalde geri eklenir; 0 olunca satışa kapanır.
+   */
+  stockQty?: number | null;
+  /**
+   * Stok bu miktara inince yöneticiye bildirim gider
+   */
+  lowStockThreshold?: number | null;
   sortOrder?: number | null;
   updatedAt: string;
   createdAt: string;
@@ -784,6 +801,7 @@ export interface OrdersSelect<T extends boolean = true> {
   issueNote?: T;
   contractAcceptedAt?: T;
   deliveredAt?: T;
+  stockDeducted?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -818,6 +836,8 @@ export interface ProductsSelect<T extends boolean = true> {
   slug?: T;
   active?: T;
   inStock?: T;
+  stockQty?: T;
+  lowStockThreshold?: T;
   sortOrder?: T;
   updatedAt?: T;
   createdAt?: T;

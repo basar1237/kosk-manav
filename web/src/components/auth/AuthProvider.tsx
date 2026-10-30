@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
+import { loginErrorOf } from '@/lib/loginError'
 import type { Customer } from '@/payload-types'
 
 // Sadece MÜŞTERİ oturumu (customers koleksiyonu). Kurye girişi /kurye sayfasında ayrıdır.
@@ -33,35 +34,38 @@ const errorOf = async (res: Response, fallback: string) => {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [customer, setCustomer] = useState<Customer | null>(null)
+  const [customer, setCustomerState] = useState<Customer | null>(null)
   const [loading, setLoading] = useState(true)
   // İyimser güncelleme için yerel kopya; sunucu yanıtıyla eşitlenir
   const [favIds, setFavIdsState] = useState<number[]>([])
   const favRef = useRef<number[]>([])
-  const setFavIds = (ids: number[]) => {
+  const setFavIds = useCallback((ids: number[]) => {
     favRef.current = ids
     setFavIdsState(ids)
-  }
+  }, [])
 
-  useEffect(() => {
-    const ids = idsOf(customer?.favorites)
-    favRef.current = ids
-    setFavIdsState(ids)
-  }, [customer])
+  // Müşteri her değiştiğinde favoriler de sunucudaki listeye eşitlenir
+  const setCustomer = useCallback(
+    (c: Customer | null) => {
+      setCustomerState(c)
+      setFavIds(idsOf(c?.favorites))
+    },
+    [setFavIds],
+  )
 
   const favorites = useMemo(() => new Set(favIds), [favIds])
 
-  const refresh = useCallback(async () => {
-    try {
-      const res = await fetch('/api/customers/me', { credentials: 'include' })
-      const j = await res.json()
-      setCustomer(j?.user ?? null)
-    } catch {
-      setCustomer(null)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const refresh = useCallback(
+    () =>
+      fetch('/api/customers/me', { credentials: 'include' })
+        .then((res) => res.json())
+        .then(
+          (j) => setCustomer(j?.user ?? null),
+          () => setCustomer(null),
+        )
+        .finally(() => setLoading(false)),
+    [setCustomer],
+  )
 
   useEffect(() => {
     void refresh()
@@ -74,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     })
-    if (!res.ok) return { error: 'E-posta veya şifre hatalı' }
+    if (!res.ok) return { error: await loginErrorOf(res) }
     const j = await res.json()
     setCustomer(j.user)
     return {}

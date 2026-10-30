@@ -20,6 +20,9 @@ export function OpsLinks() {
       <a href="/yonetim" target="_blank" rel="noopener" style={linkStyle}>
         🧾 Operasyon
       </a>
+      <a href="/yonetim/rapor" target="_blank" rel="noopener" style={linkStyle}>
+        📊 Raporlar
+      </a>
     </div>
   )
 }

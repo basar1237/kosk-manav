@@ -1,67 +1,70 @@
-# Payload Blank Template
+# Köşk Manav — Web
 
-This template comes configured with the bare minimum to get started on anything you need.
+Köşk Manav'ın web sitesi, yönetim paneli ve API'si. Tek bir Next.js uygulaması:
 
-## Quick start
+- **Next.js 16** (App Router) + **Mantine 8** — müşteri sitesi (`src/app/(frontend)`), kurye ve operasyon ekranları
+- **Payload CMS 3** — yönetim paneli (`/admin`), koleksiyonlar ve REST/GraphQL API (`/api`)
+- **Postgres** (canlıda Neon) veya lokalde **SQLite**
+- `src/shared/` — web ve mobil uygulamanın ortak kullandığı saf TypeScript (fiyat, teslimat saatleri, arama)
 
-This template can be deployed directly from our Cloud hosting and it will setup MongoDB and cloud S3 object storage for media.
+Proje geneli için kök [README](../README.md), ayrıntılı belgeler için [`../docs/`](../docs/) klasörüne bakın.
 
-## Quick Start - local setup
+## Kurulum
 
-To spin up this template locally, follow these steps:
+Gereksinimler: Node.js 22.23.4+ veya 24.22.1+, pnpm 9–11.
 
-### Clone
+```bash
+cd web
+pnpm install
+cp .env.example .env
+```
 
-After you click the `Deploy` button above, you'll want to have standalone copy of this repo on your machine. If you've already cloned this repo, skip to [Development](#development).
+`.env` içinde en azından `PAYLOAD_SECRET` (32+ karakter rastgele değer) ve `DATABASE_URL` ayarlayın. Tüm değişkenler `.env.example` dosyasında açıklamalıyla birlikte listelenmiştir.
 
-### Development
+### Veritabanı
 
-1. First [clone the repo](#clone) if you have not done so already
-2. `cd my-project && cp .env.example .env` to copy the example environment variables. You'll need to add the `MONGODB_URL` from your Cloud project to your `.env` if you want to use S3 storage and the MongoDB database that was created for you.
+`DATABASE_URL` ön ekine göre adaptör seçilir:
 
-3. `pnpm install && pnpm dev` to install dependencies and start the dev server
-4. open `http://localhost:3000` to open the app in your browser
+| Seçenek | `DATABASE_URL` | Şema |
+|---|---|---|
+| Lokal Postgres (önerilir) | `postgresql://KULLANICI:SIFRE@localhost:5432/kosk_dev` | `pnpm payload migrate` |
+| SQLite (hızlı deneme) | `file:./kosk-manav.db` | Geliştirmede otomatik itilir, migrate gerekmez |
 
-That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
+Postgres ile:
 
-#### Docker (Optional)
+```bash
+pnpm payload migrate   # tabloları kur (src/migrations)
+pnpm seed              # örnek ürünler, kuponlar ve demo hesaplar
+pnpm seed:images       # (isteğe bağlı) ürün görselleri
+pnpm dev               # http://localhost:3000  ve  http://localhost:3000/admin
+```
 
-If you prefer to use Docker for local development instead of a local MongoDB instance, the provided docker-compose.yml file can be used.
+Demo hesap bilgileri kök [README](../README.md) dosyasındadır.
 
-To do so, follow these steps:
+Koleksiyon alanı değiştirdiğinizde: `pnpm payload migrate:create <isim>` ve `pnpm generate:types`.
 
-- Modify the `MONGODB_URL` in your `.env` file to `mongodb://127.0.0.1/<dbname>`
-- Modify the `docker-compose.yml` file's `MONGODB_URL` to match the above `<dbname>`
-- Run `docker-compose up` to start the database, optionally pass `-d` to run in the background.
+## Komutlar
 
-## How it works
+| Komut | Ne yapar |
+|---|---|
+| `pnpm dev` | Geliştirme sunucusu |
+| `pnpm build` / `pnpm start` | Üretim build'i ve çalıştırma |
+| `pnpm seed` | Örnek veri (tekrar çalıştırmak güvenlidir) |
+| `pnpm test` | Birim testleri (Vitest) — `src/shared/*.test.ts` |
+| `pnpm test:watch` | Birim testleri izleme modunda |
+| `pnpm test:e2e` | Uçtan uca duman testi (Playwright) — aşağıya bakın |
+| `pnpm lint` | ESLint (flat config, `eslint-config-next`) |
+| `pnpm typecheck` | TypeScript tip kontrolü |
+| `pnpm generate:types` | `src/payload-types.ts` dosyasını yeniden üretir |
 
-The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:
+### Testler
 
-### Collections
+- **Birim testleri** veritabanı ya da sunucu gerektirmez: `pnpm test`.
+- **E2E testleri** sunucuyu kendisi başlatmaz. Önce ayrı bir terminalde `pnpm dev` (seed edilmiş veriyle) çalıştırın, sonra `pnpm test:e2e`. Varsayılan adres `http://localhost:3000`; başka bir adres için `E2E_BASE_URL` ortam değişkenini verin. İlk seferde tarayıcı gerekirse: `pnpm exec playwright install chromium`. Test gerçek sipariş **vermez**; ödeme sayfasının açıldığını doğrular.
 
-See the [Collections](https://payloadcms.com/docs/configuration/collections) docs for details on how to extend this functionality.
+## Belgeler
 
-- #### Users (Authentication)
-
-  Users are auth-enabled collections that have access to the admin panel.
-
-  For additional help, see the official [Auth Example](https://github.com/payloadcms/payload/tree/3.x/examples/auth) or the [Authentication](https://payloadcms.com/docs/authentication/overview#authentication-overview) docs.
-
-- #### Media
-
-  This is the uploads enabled collection. It features pre-configured sizes, focal point and manual resizing to help you manage your pictures.
-
-### Docker
-
-Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:
-
-1. Follow [steps 1 and 2 from above](#development), the docker-compose file will automatically use the `.env` file in your project root
-1. Next run `docker-compose up`
-1. Follow [steps 4 and 5 from above](#development) to login and create your first admin user
-
-That's it! The Docker instance will help you get up and running quickly while also standardizing the development environment across your teams.
-
-## Questions
-
-If you have any issues or questions, reach out to us on [Discord](https://discord.com/invite/payload) or start a [GitHub discussion](https://github.com/payloadcms/payload/discussions).
+- [Genel bakış](../docs/01-genel-bakis.md) · [Mimari](../docs/02-mimari.md) · [Lokal kurulum](../docs/03-kurulum.md)
+- [Yönetim paneli kılavuzu](../docs/04-yonetim-paneli-kilavuzu.md) · [API](../docs/05-api.md) · [Sipariş ve teslimat akışı](../docs/06-siparis-teslimat-akisi.md)
+- [Bildirimler](../docs/07-bildirimler.md) · [Analitik ve reklam](../docs/08-analitik-ve-reklam.md) · [Vercel'e yayına alma](../docs/09-vercel-yayina-alma.md)
+- [Mobil uygulama](../docs/10-mobil-uygulama.md) · [Yol haritası](../docs/11-yol-haritasi.md)

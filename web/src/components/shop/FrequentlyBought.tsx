@@ -15,14 +15,13 @@ const productIdOf = (p: NonNullable<Order['items']>[number]['product']) => (type
 /** Giriş yapmış müşteri için son 10 siparişinden en sık aldığı ürünler */
 export function FrequentlyBought() {
   const { customer } = useAuth()
-  const [cards, setCards] = useState<ProductCardData[]>([])
   const customerId = customer?.id
+  // Kartlar hangi müşteri için çekildiyse onunla saklanır → çıkış / hesap değişiminde eski öneri görünmez
+  const [result, setResult] = useState<{ customerId: number; cards: ProductCardData[] } | null>(null)
+  const cards = customerId && result?.customerId === customerId ? result.cards : []
 
   useEffect(() => {
-    if (!customerId) {
-      setCards([])
-      return
-    }
+    if (!customerId) return
     let alive = true
     ;(async () => {
       try {
@@ -46,7 +45,7 @@ export function FrequentlyBought() {
           .slice(0, 10)
           .map(([id]) => id)
         const c = await fetchProductCards(ids)
-        if (alive) setCards(c)
+        if (alive) setResult({ customerId, cards: c })
       } catch {
         // öneri satırı opsiyonel — hata olursa gösterme
       }

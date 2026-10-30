@@ -3,6 +3,7 @@ import { IconBox, IconBuildingStore, IconCalendarRepeat, IconTruck } from '@tabl
 import type { Metadata } from 'next'
 
 import { BulkOrderForm } from '@/components/forms/BulkOrderForm'
+import { pageMetadata } from '@/components/seo/site'
 import { LinkButton } from '@/components/ui/links'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { getSiteSettings } from '@/lib/data'
@@ -11,6 +12,7 @@ import { DEFAULT_PRICING, formatTL } from '@/shared/pricing'
 export const revalidate = 300
 
 export const metadata: Metadata = {
+  ...pageMetadata({ path: '/toplu-siparis' }),
   title: 'Toplu / Esnaf Siparişi',
   description:
     'Restoran, kafe, otel, düğün ve kışlık alımlar için Köşk Manav’dan kasa-çuval fiyatıyla toplu meyve sebze teklifi alın. Büyük siparişler araçla teslim.',

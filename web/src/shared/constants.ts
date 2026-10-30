@@ -58,6 +58,10 @@ export type OrderStatus = keyof typeof ORDER_STATUSES
 // Takip ekranındaki adım sırası (iptal hariç)
 export const ORDER_FLOW: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'on_the_way', 'delivered']
 
+// Sipariş no: KM{yymmdd}-{rakamlar}. Tahmin edilebilir → takipte telefonun son 4 hanesi istenir (takip kodunda istenmez)
+export const ORDER_NUMBER_PATTERN = /^KM\d{6}-\d{4,8}$/
+export const isOrderNumber = (code: string) => ORDER_NUMBER_PATTERN.test(code.trim().toUpperCase())
+
 export const MONTHS = [
   'Ocak',
   'Şubat',

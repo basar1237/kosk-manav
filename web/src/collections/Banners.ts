@@ -1,7 +1,23 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig, Where } from 'payload'
 
-import { adminOnly, publishedOrAdmin } from '../access'
+import { adminOnly, isAdmin } from '../access'
 import { revalidateOnChange, revalidateOnDelete } from '../lib/revalidate'
+
+/** Yayında ve şu an başlangıç–bitiş aralığında olan bannerlar (boş tarih = sınırsız) */
+export const activeBannerWhere = (now = new Date()): Where => {
+  const iso = now.toISOString()
+  return {
+    and: [
+      { active: { equals: true } },
+      { or: [{ startsAt: { exists: false } }, { startsAt: { less_than_equal: iso } }] },
+      { or: [{ endsAt: { exists: false } }, { endsAt: { greater_than_equal: iso } }] },
+    ],
+  }
+}
+
+// Admin hepsini görür; diğer herkes (site, mobil uygulama, REST) yalnızca yayındaki ve
+// süresi içindeki bannerları. Süresi dolan reklam hiçbir istemciye ulaşmaz.
+const readActiveOrAdmin: Access = ({ req }) => (isAdmin(req) ? true : activeBannerWhere())
 
 // Reklam / kampanya alanları — sitede ve mobil uygulamada aynı yerleşimlerde gösterilir.
 export const Banners: CollectionConfig = {
@@ -9,7 +25,7 @@ export const Banners: CollectionConfig = {
   labels: { singular: 'Reklam / Banner', plural: 'Reklamlar & Bannerlar' },
   admin: { useAsTitle: 'title', defaultColumns: ['title', 'placement', 'active', 'startsAt', 'endsAt'], group: 'Kampanya' },
   defaultSort: 'sortOrder',
-  access: { read: publishedOrAdmin('active'), create: adminOnly, update: adminOnly, delete: adminOnly },
+  access: { read: readActiveOrAdmin, create: adminOnly, update: adminOnly, delete: adminOnly },
   hooks: { afterChange: [revalidateOnChange], afterDelete: [revalidateOnDelete] },
   fields: [
     { name: 'title', label: 'Başlık', type: 'text', required: true },
@@ -48,8 +64,18 @@ export const Banners: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'startsAt', label: 'Başlangıç', type: 'date' },
-        { name: 'endsAt', label: 'Bitiş', type: 'date' },
+        {
+          name: 'startsAt',
+          label: 'Başlangıç',
+          type: 'date',
+          admin: { date: { pickerAppearance: 'dayAndTime' }, description: 'Boşsa hemen yayında.' },
+        },
+        {
+          name: 'endsAt',
+          label: 'Bitiş',
+          type: 'date',
+          admin: { date: { pickerAppearance: 'dayAndTime' }, description: 'Bu andan sonra sitede ve uygulamada gösterilmez. Boşsa süresiz.' },
+        },
       ],
     },
     { name: 'active', label: 'Aktif', type: 'checkbox', defaultValue: true, admin: { position: 'sidebar' } },

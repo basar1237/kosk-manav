@@ -5,10 +5,11 @@ import { useDisclosure } from '@mantine/hooks'
 import { IconHeart, IconMapPin, IconPhone, IconShoppingBag, IconUser } from '@tabler/icons-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 import { useAuth } from '@/components/auth/AuthProvider'
 import { Logo } from '@/components/Logo'
+import { useHydrated } from '@/lib/useHydrated'
 import { SearchBox, type SearchItem } from './SearchBox'
 import { formatTL } from '@/shared/pricing'
 import { useCart } from '@/store/cart'
@@ -31,8 +32,7 @@ const INFO_LINKS = [
 
 function CartButton() {
   const items = useCart((s) => s.items)
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const mounted = useHydrated()
   const count = mounted ? items.length : 0
   const total = mounted ? items.reduce((s, i) => s + i.price * i.quantity, 0) : 0
   return (

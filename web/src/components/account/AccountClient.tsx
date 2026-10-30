@@ -360,17 +360,20 @@ function OrdersCard() {
     }
   }
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch('/api/orders?sort=-createdAt&depth=0&limit=50', { credentials: 'include' })
-      if (!res.ok) throw new Error()
-      const j = await res.json()
-      setOrders(j.docs ?? [])
-    } catch {
-      setError(true)
-      setOrders([])
-    }
-  }, [])
+  const load = useCallback(
+    () =>
+      fetch('/api/orders?sort=-createdAt&depth=0&limit=50', { credentials: 'include' })
+        .then((res) => {
+          if (!res.ok) throw new Error()
+          return res.json()
+        })
+        .then((j) => setOrders(j.docs ?? []))
+        .catch(() => {
+          setError(true)
+          setOrders([])
+        }),
+    [],
+  )
 
   useEffect(() => {
     void load()

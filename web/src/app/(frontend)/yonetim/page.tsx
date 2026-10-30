@@ -30,6 +30,9 @@ export default async function OpsDashboardPage() {
         <Link href="/yonetim/toplama" className="ops-btn">
           📋 Toplama Listesi
         </Link>
+        <Link href="/yonetim/rapor" className="ops-btn">
+          📊 Raporlar
+        </Link>
         <Link href="/admin/collections/orders" className="ops-btn ops-ghost">
           Siparişler (panel)
         </Link>

@@ -51,10 +51,9 @@ export default async function OrderReceiptPage({ params }: { params: Promise<{ i
   const order = await payload.findByID({ collection: 'orders', id, depth: 1, overrideAccess: true }).catch(() => null)
   if (!order) notFound()
 
-  const o = order as any
   const courier = order.courier && typeof order.courier === 'object' ? order.courier : null
   const grand = orderGrandTotal(order)
-  const slot = [o.slotDate ? fmtDate(o.slotDate) : null, o.slotLabel].filter(Boolean).join(' • ')
+  const slot = [order.slotDate ? fmtDate(order.slotDate) : null, order.slotLabel].filter(Boolean).join(' • ')
 
   return (
     <div className="ops-wrap ops-receipt">
@@ -112,12 +111,12 @@ export default async function OrderReceiptPage({ params }: { params: Promise<{ i
         <dt>Ödeme</dt>
         <dd>
           <b>{PAYMENT_METHODS[order.paymentMethod]}</b>
-          {o.cashChangeFor ? ` — bozuk para: ${typeof o.cashChangeFor === 'number' ? formatTL(o.cashChangeFor) : o.cashChangeFor}` : ''}
+          {order.cashChangeFor ? ` — bozuk para: ${typeof order.cashChangeFor === 'number' ? formatTL(order.cashChangeFor) : order.cashChangeFor}` : ''}
         </dd>
         <dt>Teslimat</dt>
         <dd>
           {order.deliveryVehicle ? DELIVERY_VEHICLES[order.deliveryVehicle] : '—'}
-          {o.deliveryType ? ` • ${DELIVERY_TYPE[o.deliveryType] ?? o.deliveryType}` : ''}
+          {order.deliveryType ? ` • ${DELIVERY_TYPE[order.deliveryType] ?? order.deliveryType}` : ''}
           {slot ? ` • ${slot}` : ''}
           {order.totalWeightKg ? ` • ${fmtQty(order.totalWeightKg)} kg` : ''}
         </dd>
@@ -127,10 +126,10 @@ export default async function OrderReceiptPage({ params }: { params: Promise<{ i
             <dd>{courier.name}</dd>
           </>
         )}
-        {o.substitutionPref && (
+        {order.substitutionPref && (
           <>
             <dt>Ürün yoksa</dt>
-            <dd>{SUBSTITUTION[o.substitutionPref] ?? o.substitutionPref}</dd>
+            <dd>{SUBSTITUTION[order.substitutionPref] ?? order.substitutionPref}</dd>
           </>
         )}
       </dl>

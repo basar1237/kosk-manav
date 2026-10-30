@@ -11,7 +11,9 @@ export const fetchQuote = (
 export const checkout = (body: CheckoutInput, token?: string | null) =>
   api<CheckoutResponse>('/api/orders/checkout', { method: 'POST', body, token, timeoutMs: 30000 });
 
-export const trackOrder = (code: string) => api<TrackingInfo>(`/api/orders/track/${encodeURIComponent(code.trim().toUpperCase())}`);
+// Takip kodu tek başına yeter; sipariş no ile takipte telefonun son 4 hanesi istenir (yanıtta trackingCode döner)
+export const trackOrder = (code: string, phoneLast4?: string) =>
+  api<TrackingInfo>(`/api/orders/track/${encodeURIComponent(code.trim().toUpperCase())}`, { query: { phone: phoneLast4 || undefined } });
 
 // Token'a göre sunucu filtreler: müşteri → kendi siparişleri, kurye → kendisine atananlar
 export const fetchMyOrders = (token: string, extra?: Record<string, string | number | boolean>) =>
