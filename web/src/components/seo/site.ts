@@ -135,6 +135,18 @@ export function storeJsonLd(s: SiteSetting) {
   }
 }
 
+// Site geneli WebSite şeması: arama motorlarına sitenin adını ve ana adresini tanımlar.
+export const websiteJsonLd = () => ({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${SITE_URL}/#website`,
+  name: SITE_NAME,
+  alternateName: 'Köşk Manav Osmaniye',
+  url: SITE_URL,
+  inLanguage: 'tr-TR',
+  publisher: { '@id': `${SITE_URL}/#store` },
+})
+
 export const faqJsonLd = (items: { question: string; answer: string }[]) => ({
   '@context': 'https://schema.org',
   '@type': 'FAQPage',

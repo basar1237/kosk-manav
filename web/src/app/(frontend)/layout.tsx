@@ -28,6 +28,11 @@ export const metadata: Metadata = {
   description:
     'Osmaniye Merkez\'de online manav: domates, salatalık, mevsim meyveleri ve daha fazlası kurye ile kapına. Kapıda nakit veya kartla öde, kuryeni canlı takip et.',
   icons: { icon: '/icon.svg' },
+  // Arama konsolu doğrulamaları yalnızca ortam değişkeni tanımlıysa eklenir (bkz. .env.example)
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : undefined,
+  },
   // Görsel: (frontend)/opengraph-image.tsx (varsayılan). Ürün/kategori sayfaları kendi görselini verir.
   openGraph: { type: 'website', locale: 'tr_TR', siteName: SITE_NAME },
   twitter: { card: 'summary_large_image' },

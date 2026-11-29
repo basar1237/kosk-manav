@@ -6,7 +6,8 @@ import Link from 'next/link'
 import { FrequentlyBought } from '@/components/shop/FrequentlyBought'
 import { BannerSlide, HeroCarousel } from '@/components/shop/HeroCarousel'
 import { ProductGrid, SectionHeader } from '@/components/shop/ProductGrid'
-import { pageMetadata } from '@/components/seo/site'
+import { JsonLd } from '@/components/seo/JsonLd'
+import { pageMetadata, websiteJsonLd } from '@/components/seo/site'
 import { LinkButton } from '@/components/ui/links'
 import {
   getBanners,
@@ -48,6 +49,13 @@ export default async function HomePage() {
 
   return (
     <div className="km-container">
+      {/* Sayfanın tek H1'i: arama motorları ana sayfanın konusunu buradan okur (görsel olarak gizli) */}
+      <h1
+        style={{ position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}
+      >
+        Osmaniye online manav: taze meyve ve sebze kurye ile kapınızda
+      </h1>
+      <JsonLd data={websiteJsonLd()} />
       {/* Üst vitrin: solda büyük slayt, sağda iki kampanya kutusu (Trendyol/Getir düzeni) */}
       <div className="km-hero-grid">
         <HeroCarousel banners={hero.map(toBanner)} />
