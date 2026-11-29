@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 export const metadata: Metadata = {
   title: 'Üye Ol',
   description: 'Köşk Manav’a ücretsiz üye olun: adreslerinizi kaydedin, siparişlerinizi takip edin, kampanyalardan haberdar olun.',
+  robots: { index: false },
 }
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {

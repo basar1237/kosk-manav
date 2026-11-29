@@ -1,11 +1,16 @@
 import { Anchor, Table, TableTbody, TableTd, TableTh, TableThead, TableTr, Text } from '@mantine/core'
 import type { Metadata } from 'next'
 
+import { pageMetadata } from '@/components/seo/site'
 import { PageHeader } from '@/components/ui/PageHeader'
 import headerCredits from '@/data/header-credits.json'
 import { getPayloadClient } from '@/lib/data'
 
-export const metadata: Metadata = { title: 'Görsel Kaynakları' }
+export const metadata: Metadata = pageMetadata({
+  path: '/gorsel-kaynaklari',
+  title: 'Görsel Kaynakları',
+  description: 'Köşk Manav sitesinde kullanılan stok fotoğrafların kaynakları, fotoğrafçıları ve lisans bilgileri.',
+})
 export const revalidate = 3600
 
 // CC BY / CC BY-SA lisanslı stok görseller için zorunlu atıf listesi

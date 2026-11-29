@@ -7,6 +7,13 @@ const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async redirects() {
+    return [
+      // S.S.S.'nin asıl adresi /sss; CMS rotasındaki kopyası kalıcı yönlensin (kopya içerik olmasın)
+      { source: '/sayfa/sss', destination: '/sss', permanent: true },
+    ]
+  },
   images: {
     localPatterns: [
       {
