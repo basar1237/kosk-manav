@@ -5,9 +5,22 @@ import { ProductBrowser } from '@/components/shop/ProductBrowser'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { getProducts, toCard } from '@/lib/data'
 
-export const metadata: Metadata = { ...pageMetadata({ path: '/urunler' }), title: 'Tüm Ürünler', description: 'Taze meyve, sebze, yeşillik ve toplu alım ürünleri — Osmaniye Merkez’e kurye ile.' }
+type Props = { searchParams: Promise<{ q?: string }> }
 
-export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const { q } = await searchParams
+  return {
+    ...pageMetadata({
+      path: '/urunler',
+      title: 'Tüm Ürünler — Taze Meyve Sebze Fiyatları',
+      description: 'Taze meyve, sebze, yeşillik ve toplu alım ürünleri, günlük güncel fiyatlarla. Osmaniye Merkez’e aynı gün kurye ile kapına.',
+    }),
+    // Site içi arama sonuçları (/urunler?q=…) ince/kopya içerik: dizine girmesin, linkler izlensin
+    ...(q ? { robots: { index: false, follow: true } } : {}),
+  }
+}
+
+export default async function ProductsPage({ searchParams }: Props) {
   const { q = '' } = await searchParams
   const products = await getProducts({ limit: 500 })
   return (

@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 
 import type { Product, SiteSetting } from '@/payload-types'
 import { toScheduleSettings } from '@/lib/settings'
+import { DEFAULT_PRICING } from '@/shared/pricing'
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000').replace(/\/+$/, '')
 export const SITE_NAME = 'Köşk Manav'
@@ -11,6 +12,25 @@ export const SITE_SLOGAN = 'Bahçeden kapına, taze ve hızlı'
 
 /** "/urun/domates" → "https://alanadi/urun/domates" (zaten mutlaksa dokunmaz) */
 export const absoluteUrl = (u: string) => (/^https?:\/\//.test(u) ? u : `${SITE_URL}${u.startsWith('/') ? '' : '/'}${u}`)
+
+/** Kare logo (public/icon-512.png): Google işletme kartı ve manifest için raster logo. */
+export const LOGO_PATH = '/icon-512.png'
+
+/** Varsayılan paylaşım görseli (app/og-image.png/route.tsx üretir) */
+export const DEFAULT_OG_IMAGE = { url: '/og-image.png', width: 1200, height: 630, alt: `${SITE_NAME} — ${SITE_SLOGAN}` }
+
+/**
+ * Meta açıklama: boşlukları sadeleştirir, arama sonucunda kesilmesin diye ~160 karakterde
+ * kelime sınırından kısaltır. Boş/null girdi için undefined döner.
+ */
+export function metaDescription(text: string | null | undefined, max = 160): string | undefined {
+  const t = (text ?? '').replace(/\s+/g, ' ').trim()
+  if (!t) return undefined
+  if (t.length <= max) return t
+  const cut = t.slice(0, max - 1)
+  const space = cut.lastIndexOf(' ')
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,.;:—–-]+$/, '')}…`
+}
 
 type PageMetaInput = {
   title?: Metadata['title']
@@ -23,28 +43,29 @@ type PageMetaInput = {
 }
 
 /**
- * Sayfa metadata'sı: başlık, açıklama, kanonik adres ve (varsa) özel OG görseli.
+ * Sayfa metadata'sı: başlık, açıklama, kanonik adres, og:url ve paylaşım görseli.
  *
  * Not: Next metadata'yı segmentler arasında SIĞ birleştirir — `openGraph` veren sayfa,
- * layout'taki openGraph'ı (ve (frontend)/opengraph-image.tsx'in ürettiği varsayılan görseli)
- * tamamen ezer. Bu yüzden openGraph yalnızca sayfaya özel görsel varken yazılır; görselsiz
- * sayfalar layout'takini + varsayılan görseli devralır (og:title/description Next tarafından
- * sayfanın title/description'ından doldurulur).
+ * layout'taki openGraph'ı tamamen ezer. Bu yüzden görseli olmayan sayfalarda varsayılan
+ * görsel (DEFAULT_OG_IMAGE) açıkça yazılır.
+ * og:title / og:description verilmezse Next sayfanın title/description'ından doldurur
+ * (sayfalar `...pageMetadata()` sonrasında title/description eklese de çalışır).
  */
 export function pageMetadata({ title, description, path, image, imageAlt }: PageMetaInput): Metadata {
-  const meta: Metadata = { alternates: { canonical: path } }
-  if (title !== undefined) meta.title = title
-  if (description) meta.description = description
-  if (image) {
-    meta.openGraph = {
+  const desc = metaDescription(description)
+  const meta: Metadata = {
+    alternates: { canonical: path },
+    openGraph: {
       type: 'website',
       locale: 'tr_TR',
       siteName: SITE_NAME,
       url: path,
-      description: description ?? undefined,
-      images: [{ url: absoluteUrl(image), alt: imageAlt }],
-    }
+      description: desc,
+      images: [image ? { url: absoluteUrl(image), alt: imageAlt } : DEFAULT_OG_IMAGE],
+    },
   }
+  if (title !== undefined) meta.title = title
+  if (desc) meta.description = desc
   return meta
 }
 
@@ -61,7 +82,53 @@ export const breadcrumbJsonLd = (crumbs: Crumb[]) => ({
 // UN/CEFACT birim kodları (schema.org unitCode)
 const UNIT_CODES: Record<Product['unit'], string> = { kg: 'KGM', adet: 'H87', demet: 'H87', kasa: 'H87', paket: 'H87' }
 
-export function productJsonLd(p: Product, opts: { image: string | null; categoryName?: string | null }) {
+/**
+ * Teslimat bilgisi (Google ürün/satıcı listelemeleri "shippingDetails" önerir): Osmaniye içi
+ * motor kurye, ücret ve ücretsiz teslimat eşiği yönetim panelindeki ayarlardan gelir.
+ */
+function shippingDetailsJsonLd(s: Pick<SiteSetting, 'motorDeliveryFee' | 'freeDeliveryThreshold'>) {
+  const fee = s.motorDeliveryFee ?? DEFAULT_PRICING.motorDeliveryFee
+  const freeAbove = s.freeDeliveryThreshold ?? DEFAULT_PRICING.freeDeliveryThreshold
+  const destination = { '@type': 'DefinedRegion', addressCountry: 'TR', addressRegion: 'Osmaniye' }
+  // Aynı gün teslimat: hazırlık + yol, gün cinsinden 0
+  const deliveryTime = {
+    '@type': 'ShippingDeliveryTime',
+    handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 0, unitCode: 'DAY' },
+    transitTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+  }
+  const rate = (value: number) => ({ '@type': 'MonetaryAmount', value: value.toFixed(2), currency: 'TRY' })
+  return [
+    { '@type': 'OfferShippingDetails', shippingRate: rate(fee), shippingDestination: destination, deliveryTime },
+    {
+      '@type': 'OfferShippingDetails',
+      shippingRate: rate(0),
+      shippingDestination: destination,
+      deliveryTime,
+      // Sepet tutarı eşiği geçince ücretsiz
+      eligibleTransactionVolume: { '@type': 'PriceSpecification', minPrice: freeAbove.toFixed(2), priceCurrency: 'TRY' },
+    },
+  ]
+}
+
+// İade: taze ürün kapıda kontrol edilir, beğenilmeyen kuryeye ücretsiz iade edilir; sorun
+// teslimden sonra 24 saat içinde bildirilir (/sayfa/iade, S.S.S.).
+const returnPolicyJsonLd = () => ({
+  '@type': 'MerchantReturnPolicy',
+  applicableCountry: 'TR',
+  returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+  merchantReturnDays: 1,
+  returnFees: 'https://schema.org/FreeReturn',
+  merchantReturnLink: absoluteUrl('/sayfa/iade'),
+})
+
+export function productJsonLd(
+  p: Product,
+  opts: {
+    image: string | null
+    categoryName?: string | null
+    settings?: Pick<SiteSetting, 'motorDeliveryFee' | 'freeDeliveryThreshold'> | null
+  },
+) {
   const url = absoluteUrl(`/urun/${p.slug ?? p.id}`)
   return {
     '@context': 'https://schema.org',
@@ -90,6 +157,8 @@ export function productJsonLd(p: Product, opts: { image: string | null; category
         priceCurrency: 'TRY',
         referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: UNIT_CODES[p.unit], unitText: p.unit },
       },
+      shippingDetails: shippingDetailsJsonLd(opts.settings ?? {}),
+      hasMerchantReturnPolicy: returnPolicyJsonLd(),
     },
   }
 }
@@ -108,8 +177,10 @@ export function storeJsonLd(s: SiteSetting) {
     name: s.storeName || SITE_NAME,
     slogan: SITE_SLOGAN,
     url: SITE_URL,
-    logo: absoluteUrl('/icon.svg'),
-    image: absoluteUrl('/icon.svg'),
+    // Google logo/görsel için raster (PNG/JPG) bekler; SVG kabul etmez
+    logo: absoluteUrl(LOGO_PATH),
+    image: [absoluteUrl(DEFAULT_OG_IMAGE.url), absoluteUrl(LOGO_PATH)],
+    hasMap: s.storeLat != null && s.storeLng != null ? `https://www.google.com/maps?q=${s.storeLat},${s.storeLng}` : undefined,
     telephone: tel || undefined,
     email: s.email || undefined,
     priceRange: '₺',

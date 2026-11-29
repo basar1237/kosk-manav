@@ -15,7 +15,7 @@ import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
 import { Providers } from '@/components/Providers'
 import { StoreJsonLd } from '@/components/seo/StoreJsonLd'
-import { SITE_NAME, SITE_URL } from '@/components/seo/site'
+import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/components/seo/site'
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin', 'latin-ext'], variable: '--font-jakarta', display: 'swap' })
 
@@ -27,14 +27,22 @@ export const metadata: Metadata = {
   title: { default: 'Köşk Manav — Osmaniye Online Manav | Taze Meyve Sebze Kapına', template: '%s | Köşk Manav' },
   description:
     'Osmaniye Merkez\'de online manav: domates, salatalık, mevsim meyveleri ve daha fazlası kurye ile kapına. Kapıda nakit veya kartla öde, kuryeni canlı takip et.',
-  icons: { icon: '/icon.svg' },
+  applicationName: SITE_NAME,
+  icons: {
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
+  },
+  appleWebApp: { title: SITE_NAME, statusBarStyle: 'default' },
   // Arama konsolu doğrulamaları yalnızca ortam değişkeni tanımlıysa eklenir (bkz. .env.example)
   verification: {
     google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
     other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : undefined,
   },
-  // Görsel: (frontend)/opengraph-image.tsx (varsayılan). Ürün/kategori sayfaları kendi görselini verir.
-  openGraph: { type: 'website', locale: 'tr_TR', siteName: SITE_NAME },
+  // Varsayılan görsel: /og-image.png. pageMetadata() kullanan sayfalar (ürün/kategori görseli dahil) bunu ezer.
+  openGraph: { type: 'website', locale: 'tr_TR', siteName: SITE_NAME, images: [DEFAULT_OG_IMAGE] },
   twitter: { card: 'summary_large_image' },
 }
 

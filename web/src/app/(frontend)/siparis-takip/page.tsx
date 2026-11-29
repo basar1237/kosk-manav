@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 
 import { TrackForm } from './TrackForm'
 
-export const metadata: Metadata = { title: 'Sipariş & Kurye Takip' }
+export const metadata: Metadata = { title: 'Sipariş & Kurye Takip', robots: { index: false } }
 
 export default function TrackLandingPage() {
   return (

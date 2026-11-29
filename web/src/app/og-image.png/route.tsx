@@ -1,17 +1,18 @@
 import { ImageResponse } from 'next/og'
 
-// Sitenin varsayılan paylaşım görseli (WhatsApp, Facebook, X…). Derlemede bir kez üretilir.
-// Kendi görseli olan sayfalar (ürün, kategori) generateMetadata'da openGraph.images verir.
+// Sitenin varsayılan paylaşım görseli (WhatsApp, Facebook, X…): /og-image.png. Derlemede bir kez üretilir.
+// opengraph-image.tsx dosya kuralı yerine sabit adresli route: route group içinde Next adrese hash
+// ekliyor (/opengraph-image-xxxx), oysa bu görsel metadata ve JSON-LD'de elle kullanılıyor
+// (components/seo/site.ts → DEFAULT_OG_IMAGE). Kendi görseli olan sayfalar (ürün, kategori) onu verir.
 // Yazı tipi: next/og'un gömülü Geist'i (Türkçe karakterleri kapsar) — ağdan font indirmez.
 
-export const alt = 'Köşk Manav — Bahçeden kapına, taze ve hızlı'
-export const size = { width: 1200, height: 630 }
-export const contentType = 'image/png'
+export const dynamic = 'force-static'
 
+const size = { width: 1200, height: 630 }
 const GREEN = '#66bb6a'
 const DARK = '#1f7f39'
 
-export default function OpengraphImage() {
+export function GET() {
   return new ImageResponse(
     (
       <div

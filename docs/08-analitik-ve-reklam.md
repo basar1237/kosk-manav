@@ -55,6 +55,23 @@ Bannerlar paneldeki **Kampanya > Reklamlar & Bannerlar** bölümünden yönetili
 - Sponsorlu bannerlarda tıklama ölçümü için bağlantıya UTM parametresi ekleyin. Örn. reklam verenin sitesi için `https://firma.com/?utm_source=koskmanav&utm_medium=banner&utm_campaign=ekim`.
 - Reklam verene rapor sunmak gerekirse GA4'te banner tıklamalarını olay olarak izlemek ileride eklenebilir.
 
+## Arama motorları (SEO)
+
+Kodda hazır olanlar (`web/src/components/seo/site.ts` ortak yardımcılardır):
+
+- **`/sitemap.xml`**: Sabit sayfalar, kategoriler, ürünler (görselleriyle) ve CMS sayfaları. Saatte bir tazelenir.
+- **`/robots.txt`**: Panel, hesap, sepet ve ödeme sayfaları taranmaz. Ürün görselleri (`/api/media/file/`) taranabilir. Vercel önizleme dağıtımlarında tüm site kapalıdır.
+- **Yapılandırılmış veri (JSON-LD)**: İşletme kartı (GroceryStore: adres, konum, çalışma saatleri, logo), WebSite, ürün (fiyat, stok, teslimat ücreti, iade politikası), breadcrumb ve S.S.S.
+- **Sayfa etiketleri**: Her sayfada kanonik adres, `og:url` ve paylaşım görseli. Varsayılan görsel `/og-image.png`'dir; ürün ve kategori sayfaları kendi fotoğraflarını kullanır. Site içi arama sonuçları (`/urunler?q=`) dizine girmez.
+- **Manifest ve ikonlar**: `/manifest.webmanifest`, Apple ana ekran ikonu. Logo değişirse `public/icon.svg`'yi güncelleyip `node scripts/generate-icons.mjs` çalıştırın.
+
+Yayına aldıktan sonra yapılacaklar:
+
+1. [Google Search Console](https://search.google.com/search-console)'a alan adını ekleyin. "HTML etiketi" yöntemindeki `content` değerini Vercel'de `GOOGLE_SITE_VERIFICATION` olarak tanımlayıp yeniden dağıtın. Bing Webmaster Tools için `BING_SITE_VERIFICATION` kullanılır.
+2. Search Console'da **Site haritaları** bölümüne `sitemap.xml` adresini gönderin.
+3. Ürün sayfalarından birini **URL denetimi** ve [Zengin Sonuç Testi](https://search.google.com/test/rich-results) ile kontrol edin.
+4. İade politikası şemada "teslimden sonra 1 gün, ücretsiz" olarak tanımlıdır (`/sayfa/iade` metnine göre). Politika değişirse `site.ts` içindeki `returnPolicyJsonLd`'yi de güncelleyin.
+
 ## KVKK ve çerez notu
 
 - Clarity, GA4 ve Meta Pixel **çerez kullanır ve kişisel veri işler**. KVKK ve Kişisel Verileri Koruma Kurulu'nun çerez rehberi gereği, **zorunlu olmayan (analitik ve pazarlama) çerezler için açık rıza** alınmalıdır.

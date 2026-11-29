@@ -33,7 +33,7 @@
 - **Raporlar:** Günlük/haftalık ciro, en çok satanlar, mahalle bazlı sipariş yoğunluğu
 - **Harita kare sağlayıcısı:** Trafik artınca OpenStreetMap genel sunucusu yerine MapTiler veya Stadia
 - **Sadakat:** Puan veya "10. siparişte indirim", arkadaş davet kuponu
-- **SEO:** Ürün ve kategori sayfaları için yapılandırılmış veri (Product, LocalBusiness), sitemap, Google Business Profile bağlantısı
+- **SEO:** Yapılandırılmış veri, sitemap, manifest ve robots hazır ([08-analitik-ve-reklam.md](08-analitik-ve-reklam.md#arama-motorları-seo)). Kalan: Google Business Profile bağlantısı, kategori sayfalarına özgün tanıtım metinleri
 - **E-posta servisi:** Gmail SMTP'den alan adı tabanlı bir servise geçiş (SPF/DKIM/DMARC)
 - **Otomatik testler:** `shared/pricing.ts` için birim testleri (vitest kurulu), checkout için e2e test (Playwright kurulu)
 

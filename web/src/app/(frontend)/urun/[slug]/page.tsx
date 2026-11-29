@@ -21,9 +21,12 @@ const findProduct = async (slug: string) => (await getProducts({ where: { slug: 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await findProduct((await params).slug)
   if (!p) return { title: 'Ürün bulunamadı', robots: { index: false } }
+  const price = `${formatTL(p.price)}/${UNITS[p.unit].label}`
   return pageMetadata({
-    title: `${p.name} — ${formatTL(p.price)}/${p.unit}`,
-    description: p.description ?? `${p.name} ${formatTL(p.price)}/${p.unit} — Osmaniye Merkez'e kurye ile kapına. Kapıda nakit veya kartla öde.`,
+    title: `${p.name} Fiyatı ${price} — Osmaniye`,
+    description: p.description
+      ? `${p.name} ${price}. ${p.description}`
+      : `Taze ${p.name} ${price}. Osmaniye Merkez'e aynı gün kurye ile kapına; kapıda nakit veya kartla öde.`,
     path: `/urun/${p.slug ?? p.id}`,
     // Paylaşımda büyük (orijinal) görsel; yoksa sitenin varsayılan OG görseli
     image: mediaUrl(p.images?.[0]),
@@ -46,10 +49,11 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <div className="km-container km-section">
-      <JsonLd data={productJsonLd(p, { image: mediaUrl(p.images?.[0]), categoryName: card.categoryName })} />
+      <JsonLd data={productJsonLd(p, { image: mediaUrl(p.images?.[0]), categoryName: card.categoryName, settings })} />
       <JsonLd
         data={breadcrumbJsonLd([
           { name: 'Ana Sayfa', path: '/' },
+          { name: 'Ürünler', path: '/urunler' },
           ...(cat?.slug ? [{ name: cat.name, path: `/kategori/${cat.slug}` }] : []),
           { name: p.name, path },
         ])}
