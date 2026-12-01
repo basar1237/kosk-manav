@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: 'Köşk Manav — Osmaniye Online Manav | Taze Meyve Sebze Kapına', template: '%s | Köşk Manav' },
   description:
-    'Osmaniye Merkez\'de online manav: domates, salatalık, mevsim meyveleri ve daha fazlası kurye ile kapına. Kapıda nakit veya kartla öde, kuryeni canlı takip et.',
+    'Osmaniye Merkez\'de online manav: domates, salatalık, mevsim meyveleri ve daha fazlası kurye ile kapına. Kapıda nakit veya kartla öde.',
   applicationName: SITE_NAME,
   icons: {
     icon: [

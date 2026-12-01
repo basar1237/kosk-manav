@@ -52,3 +52,7 @@ node_modules/
 .vercel
 .env*
 .env.vercel-prod
+
+# Denetim çıktıları ve yedekler (git dışı)
+/reports/
+/backups/

@@ -14,6 +14,7 @@ web-build/
 *.tsbuildinfo
 .DS_Store
 
-.claude/
+.claude/settings.local.json
+.claude/worktrees/
 web/playwright-report/
 web/test-results/
