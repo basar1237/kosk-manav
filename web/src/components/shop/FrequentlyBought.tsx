@@ -7,8 +7,8 @@ import type { ProductCardData } from '@/lib/data'
 import { fetchProductCards } from '@/lib/productCards'
 import type { Order } from '@/payload-types'
 
-import { ProductCard } from './ProductCard'
 import { SectionHeader } from './ProductGrid'
+import { ProductRail } from './ProductRail'
 
 const productIdOf = (p: NonNullable<Order['items']>[number]['product']) => (typeof p === 'object' && p ? p.id : p)
 
@@ -58,14 +58,8 @@ export function FrequentlyBought() {
   if (!customer || !cards.length) return null
   return (
     <section className="km-section" style={{ paddingTop: 4 }}>
-      <SectionHeader title="Sık aldıkların" href="/hesabim" cta="Siparişlerim" />
-      <div className="km-chip-scroll" style={{ gap: 14, paddingBottom: 4 }}>
-        {cards.map((p) => (
-          <div key={p.id} style={{ flex: '0 0 auto', width: 'clamp(150px, 42vw, 190px)' }}>
-            <ProductCard product={p} />
-          </div>
-        ))}
-      </div>
+      <SectionHeader title="Yine al" subtitle="Siparişlerinde en sık aldıkların" href="/hesabim" cta="Siparişlerim" />
+      <ProductRail products={cards} />
     </section>
   )
 }

@@ -1,5 +1,6 @@
 import type { Category } from '@/payload-types'
 import { getCategories, getProducts, getSiteSettings, mediaUrl } from '@/lib/data'
+import { toPricingSettings, toScheduleSettings } from '@/lib/settings'
 
 import { HeaderClient } from './HeaderClient'
 
@@ -19,7 +20,10 @@ export async function Header() {
     <HeaderClient
       announcement={settings.announcement ?? ''}
       phone={settings.phone ?? ''}
-      categories={categories.map((c) => ({ name: c.name, slug: c.slug ?? '', emoji: c.emoji ?? '' }))}
+      etaMinutes={settings.avgDeliveryMinutes ?? 40}
+      openingHours={toScheduleSettings(settings).openingHours}
+      pricing={toPricingSettings(settings)}
+      categories={categories.map((c) => ({ name: c.name, slug: c.slug ?? '', emoji: c.emoji ?? '', image: mediaUrl(c.image, 'thumbnail') }))}
       searchItems={searchItems}
     />
   )

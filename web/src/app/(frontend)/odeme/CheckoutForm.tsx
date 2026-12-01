@@ -21,7 +21,7 @@ import {
   Title,
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
-import { IconBolt, IconCalendarTime, IconCash, IconCreditCard, IconLock } from '@tabler/icons-react'
+import { IconArrowRight, IconBolt, IconCalendarTime, IconCash, IconClock, IconCreditCard, IconLock, IconMapPin, IconUser, IconWallet } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
@@ -30,10 +30,12 @@ import { LocationPicker } from '@/components/map/LocationPicker'
 import type { LatLng } from '@/components/map/PinPicker'
 import { OrderSummary } from '@/components/shop/OrderSummary'
 import { LinkAnchor, LinkButton } from '@/components/ui/links'
+import { saveLastOrder } from '@/lib/lastOrder'
 import { trackEvent } from '@/lib/track'
 import { useHydrated } from '@/lib/useHydrated'
 import { useQuote } from '@/lib/useQuote'
 import { SUBSTITUTION_PREFS, type DeliveryType, type PaymentMethod, type SubstitutionPref } from '@/shared/constants'
+import { formatTL } from '@/shared/pricing'
 import type { AvailableSlot } from '@/shared/schedule'
 import { useCart } from '@/store/cart'
 
@@ -61,6 +63,27 @@ type SlotInfo = { openNow: boolean; etaMinutes: number; slots: AvailableSlot[] }
 const ACTIVE_BORDER = '#269a45'
 const dayText = (s: Pick<AvailableSlot, 'day' | 'date'>) =>
   `${s.day === 'today' ? 'Bugün' : 'Yarın'} · ${new Date(`${s.date}T12:00:00Z`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`
+
+function StepHead({ n, icon: Icon, title, note }: { n: number; icon: typeof IconUser; title: string; note?: string }) {
+  return (
+    <div className="km-stephead">
+      <span className="km-stephead-num">{n}</span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <h3>{title}</h3>
+        {note && <small>{note}</small>}
+      </div>
+      <Icon size={22} color="#9aa89f" stroke={1.7} />
+    </div>
+  )
+}
+
+// Doğrulama hatasında ilk hatalı alana kaydır (mobilde onay düğmesi altta sabit olduğundan alan görünmeyebilir)
+const scrollToFirstError = () =>
+  requestAnimationFrame(() => {
+    const el = document.querySelector<HTMLElement>('[aria-invalid="true"], .mantine-InputWrapper-error, .mantine-Checkbox-error')
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.focus({ preventScroll: true })
+  })
 
 export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods: string[]; acceptingOrders: boolean }) {
   const router = useRouter()
@@ -200,6 +223,7 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
         return
       }
       trackEvent('purchase', { value: j.total, transaction_id: j.orderNumber })
+      saveLastOrder(j.trackingCode)
       clear()
       router.push(`/siparis-takip/${j.trackingCode}?yeni=1`)
     } catch {
@@ -207,7 +231,7 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
     } finally {
       setSubmitting(false)
     }
-  })
+  }, scrollToFirstError)
 
   const addresses = customer?.addresses ?? []
   const slots = slotInfo?.slots ?? []
@@ -227,10 +251,8 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
                 Üye olmadan sipariş verebilirsiniz. <LinkAnchor href="/giris?next=/odeme" fw={700}>Giriş yap</LinkAnchor> — adreslerin kayıtlı kalsın, siparişlerini takip et.
               </Alert>
             )}
-            <Paper p="lg" withBorder>
-              <Title order={4} c="forest.8" mb="md">
-                1. İletişim bilgileri
-              </Title>
+            <Paper p={{ base: 'md', sm: 'lg' }} withBorder className="km-panel">
+              <StepHead n={1} icon={IconUser} title="İletişim bilgileri" note="Kurye sana bu numaradan ulaşır" />
               <SimpleGrid cols={{ base: 1, sm: 2 }}>
                 <TextInput label="Ad Soyad" required {...form.getInputProps('customerName')} />
                 <TextInput label="Cep telefonu" placeholder="05xx xxx xx xx" required {...form.getInputProps('phone')} />
@@ -238,10 +260,8 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
               <TextInput mt="sm" label="E-posta (sipariş özeti için, isteğe bağlı)" {...form.getInputProps('email')} />
             </Paper>
 
-            <Paper p="lg" withBorder>
-              <Title order={4} c="forest.8" mb="md">
-                2. Teslimat adresi <Text span fz="sm" c="dimmed" fw={500}>(sadece Osmaniye Merkez)</Text>
-              </Title>
+            <Paper p={{ base: 'md', sm: 'lg' }} withBorder className="km-panel">
+              <StepHead n={2} icon={IconMapPin} title="Teslimat adresi" note="Sadece Osmaniye Merkez" />
               {addresses.length > 0 && (
                 <Group gap="xs" mb="sm">
                   {addresses.map((a) => (
@@ -264,10 +284,8 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
               </Box>
             </Paper>
 
-            <Paper p="lg" withBorder>
-              <Title order={4} c="forest.8" mb="md">
-                3. Teslimat zamanı
-              </Title>
+            <Paper p={{ base: 'md', sm: 'lg' }} withBorder className="km-panel">
+              <StepHead n={3} icon={IconClock} title="Teslimat zamanı" />
               <Radio.Group value={form.values.deliveryType} onChange={(v) => form.setFieldValue('deliveryType', v as DeliveryType)}>
                 <SimpleGrid cols={2}>
                   {[
@@ -356,10 +374,8 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
               </Group>
             </Paper>
 
-            <Paper p="lg" withBorder>
-              <Title order={4} c="forest.8" mb="md">
-                4. Ödeme ve tercihler
-              </Title>
+            <Paper p={{ base: 'md', sm: 'lg' }} withBorder className="km-panel">
+              <StepHead n={4} icon={IconWallet} title="Ödeme ve tercihler" note="Ödeme teslimatta alınır" />
               <Radio.Group {...form.getInputProps('paymentMethod')}>
                 <SimpleGrid cols={{ base: 1, sm: 2 }}>
                   {[
@@ -454,12 +470,27 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
               }
               {...form.getInputProps('contractAccepted', { type: 'checkbox' })}
             />
-            <Button type="submit" size="lg" fullWidth loading={submitting} disabled={quote.belowMinimum || !acceptingOrders} color="forest">
-              Siparişi Onayla
+            <Button type="submit" size="lg" fullWidth loading={submitting} disabled={quote.belowMinimum || !acceptingOrders} color="forest" className="km-cta" visibleFrom="md">
+              Siparişi onayla
             </Button>
           </OrderSummary>
         </Grid.Col>
       </Grid>
+
+      <div className="km-sticky-cta">
+        <div style={{ flexShrink: 0 }}>
+          <Text fz={12} c="dimmed" lh={1.1}>
+            {items.length} ürün · toplam
+          </Text>
+          <Text fw={900} fz={19} lh={1.2}>
+            {formatTL(quote.total)}
+          </Text>
+        </div>
+        <Button type="submit" size="md" style={{ flex: 1 }} loading={submitting} disabled={quote.belowMinimum || !acceptingOrders} rightSection={<IconArrowRight size={18} />} className="km-cta">
+          Siparişi onayla
+        </Button>
+      </div>
+      <div className="km-sticky-space" aria-hidden />
     </form>
   )
 }

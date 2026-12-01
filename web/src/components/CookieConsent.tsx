@@ -47,31 +47,31 @@ export function CookieConsent() {
           aria-label="Çerez tercihleri"
           shadow="lg"
           radius="lg"
-          p="md"
+          p="sm"
           withBorder
-          style={{ position: 'fixed', zIndex: 400, bottom: 12, left: 12, right: 12, maxWidth: 520, borderColor: 'var(--km-border)' }}
+          className="km-consent"
+          style={{ borderColor: 'var(--km-border)' }}
         >
           <Group gap="sm" wrap="nowrap" align="flex-start">
-            <IconCookie size={22} color="#269a45" style={{ flexShrink: 0, marginTop: 2 }} />
-            <Text fz="sm" c="dark.6">
-              Sitenin çalışması için zorunlu çerezler kullanıyoruz. İzin verirsen analitik ve pazarlama çerezleriyle deneyimini iyileştiririz.{' '}
-              <Anchor component={Link} href={POLICY_HREF} c="forest.7" fz="sm">
+            <IconCookie size={20} color="#269a45" style={{ flexShrink: 0, marginTop: 1 }} />
+            <Text fz="xs" c="dark.6" lh={1.45}>
+              Zorunlu çerezler kullanıyoruz; izin verirsen analitik ve pazarlama çerezleriyle deneyimini iyileştiririz.{' '}
+              <Anchor component={Link} href={POLICY_HREF} c="forest.7" fz="xs">
                 Çerez Politikası
               </Anchor>
             </Text>
           </Group>
-          <Group gap="xs" mt="sm" grow>
-            <Button size="sm" color="forest" onClick={() => decide({ analytics: false, marketing: false })}>
-              Reddet
-            </Button>
-            <Button size="sm" color="forest" onClick={() => decide({ analytics: true, marketing: true })}>
-              Kabul Et
-            </Button>
-          </Group>
-          <Group justify="center" mt={6}>
-            <UnstyledButton onClick={openConsentPreferences} fz="xs" c="dimmed" style={{ textDecoration: 'underline' }}>
+          <Group gap="xs" mt="xs" wrap="nowrap">
+            <UnstyledButton onClick={openConsentPreferences} fz="xs" fw={600} c="dimmed" px={6} style={{ textDecoration: 'underline', flexShrink: 0 }}>
               Tercihler
             </UnstyledButton>
+            {/* KVKK çerez rehberi: Reddet, Kabul Et kadar belirgin olmalı */}
+            <Button size="xs" color="forest" onClick={() => decide({ analytics: false, marketing: false })} style={{ flex: 1 }}>
+              Reddet
+            </Button>
+            <Button size="xs" color="forest" onClick={() => decide({ analytics: true, marketing: true })} style={{ flex: 1 }}>
+              Kabul Et
+            </Button>
           </Group>
         </Paper>
       )}

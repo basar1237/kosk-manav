@@ -1,11 +1,12 @@
-import { Box, Group, SimpleGrid, Text, Title } from '@mantine/core'
-import { IconBolt, IconCash, IconLeaf, IconTruck } from '@tabler/icons-react'
+import { Box, Group, Text, Title } from '@mantine/core'
+import { IconBolt, IconCash, IconClipboardCheck, IconLeaf, IconMapPin, IconMotorbike, IconShoppingCart, IconTruck } from '@tabler/icons-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { FrequentlyBought } from '@/components/shop/FrequentlyBought'
 import { BannerSlide, HeroCarousel } from '@/components/shop/HeroCarousel'
-import { ProductGrid, SectionHeader } from '@/components/shop/ProductGrid'
+import { SectionHeader } from '@/components/shop/ProductGrid'
+import { ProductRail } from '@/components/shop/ProductRail'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { pageMetadata, websiteJsonLd } from '@/components/seo/site'
 import { LinkButton } from '@/components/ui/links'
@@ -32,19 +33,28 @@ export default async function HomePage() {
     getCategories(),
     getBanners('hero'),
     getBanners('home_middle'),
-    getSeasonalProducts(12),
-    getProducts({ where: { isFeatured: { equals: true } }, limit: 12 }),
-    getDiscountedProducts(12),
+    getSeasonalProducts(14),
+    getProducts({ where: { isFeatured: { equals: true } }, limit: 14 }),
+    getDiscountedProducts(14),
     getProducts({ where: { unit: { equals: 'kasa' } }, limit: 1 }),
   ])
   const bulkImage = mediaUrl(bulkCat[0]?.images?.[0], 'card') ?? mediaUrl(categories.find((c) => c.slug === 'toplu-alim-kasa')?.image, 'card')
   const eta = settings.avgDeliveryMinutes ?? 40
+  const freeAbove = settings.freeDeliveryThreshold ?? 750
+  const carKg = settings.carWeightThresholdKg ?? 25
 
   const perks = [
-    { icon: IconBolt, t: `${Math.max(eta - 10, 15)}–${eta} dk teslimat` },
-    { icon: IconCash, t: 'Kapıda nakit / kart' },
-    { icon: IconLeaf, t: 'Her sabah taze' },
-    { icon: IconTruck, t: 'Toplu siparişe araç' },
+    { icon: IconBolt, t: `${Math.max(eta - 10, 15)}–${eta} dakikada`, d: 'Osmaniye Merkez’e', c: '#2fb552' },
+    { icon: IconMotorbike, t: `${formatTL(freeAbove)} üzeri`, d: 'Teslimat ücretsiz', c: '#ff6200' },
+    { icon: IconCash, t: 'Kapıda ödeme', d: 'Nakit veya kart', c: '#1c7ed6' },
+    { icon: IconLeaf, t: 'Her sabah taze', d: 'Halden, bahçeden', c: '#e0a800' },
+  ]
+
+  const steps = [
+    { icon: IconShoppingCart, t: 'Sepetini doldur', d: 'Gramajı sen seç; kg, adet ya da kasa.' },
+    { icon: IconClipboardCheck, t: 'Siparişi onayla', d: 'Hemen ya da istediğin saat aralığına.' },
+    { icon: IconMapPin, t: 'Kuryeni canlı izle', d: 'Siparişin hazırlanır, kurye haritada görünür.' },
+    { icon: IconCash, t: 'Kapıda öde', d: 'Ürünleri kontrol et, nakit veya kartla öde.' },
   ]
 
   return (
@@ -56,7 +66,8 @@ export default async function HomePage() {
         Osmaniye online manav: taze meyve ve sebze kurye ile kapınızda
       </h1>
       <JsonLd data={websiteJsonLd()} />
-      {/* Üst vitrin: solda büyük slayt, sağda iki kampanya kutusu (Trendyol/Getir düzeni) */}
+
+      {/* Üst vitrin: solda slayt, sağda iki kampanya kutusu (mobilde yana kayar) */}
       <div className="km-hero-grid">
         <HeroCarousel banners={hero.map(toBanner)} />
         {middle.length > 0 && (
@@ -70,13 +81,18 @@ export default async function HomePage() {
 
       <div className="km-perks" style={{ marginTop: 14 }}>
         {perks.map((p) => (
-          <div key={p.t} className="km-perk">
-            <p.icon size={16} /> {p.t}
+          <div key={p.t} className="km-perk" style={{ ['--c' as string]: p.c }}>
+            <span className="km-perk-icon">
+              <p.icon size={22} stroke={2} />
+            </span>
+            <span>
+              <b>{p.t}</b>
+              <small>{p.d}</small>
+            </span>
           </div>
         ))}
       </div>
 
-      {/* Kategoriler — fotoğraflı kutular */}
       <section className="km-section">
         <SectionHeader title="Kategoriler" href="/urunler" cta="Tüm ürünler" />
         <div className="km-cat-grid">
@@ -86,7 +102,7 @@ export default async function HomePage() {
               <Link key={c.id} href={`/kategori/${c.slug}`} className="km-cat-tile">
                 <span className="km-cat-tile-img">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {img ? <img src={img} alt={c.name} loading="lazy" /> : c.emoji}
+                  {img ? <img src={img} alt="" loading="lazy" /> : c.emoji}
                 </span>
                 <span className="km-cat-tile-name">{c.name}</span>
               </Link>
@@ -103,67 +119,90 @@ export default async function HomePage() {
 
       {seasonal.length > 0 && (
         <section className="km-section" style={{ paddingTop: 4 }}>
-          <SectionHeader title="Mevsimin Tazeleri 🍊" href="/mevsim-meyveleri" />
-          <ProductGrid products={seasonal.map(toCard)} />
+          <SectionHeader title="Mevsimin tazeleri 🍊" subtitle="Tam mevsiminde, en lezzetli ve en uygun hâlleriyle" href="/mevsim-meyveleri" />
+          <ProductRail products={seasonal.map(toCard)} priority />
         </section>
       )}
 
-      <section className="km-section">
-        <SectionHeader title="Çok Satanlar 🔥" href="/urunler" />
-        <ProductGrid products={featured.map(toCard)} />
-      </section>
+      {featured.length > 0 && (
+        <section className="km-section" style={{ paddingTop: 4 }}>
+          <SectionHeader title="Çok satanlar 🔥" subtitle="Osmaniye’nin sepetinden eksik olmayanlar" href="/urunler" />
+          <ProductRail products={featured.map(toCard)} />
+        </section>
+      )}
 
-      {/* Toplu alım — canlı şerit */}
+      {discounted.length > 0 && (
+        <section className="km-section" style={{ paddingTop: 4 }}>
+          <SectionHeader title="İndirimdekiler 🏷️" subtitle="Bu hafta tezgâhta fiyatı düşenler" href="/kampanyalar" />
+          <ProductRail products={discounted.map(toCard)} />
+        </section>
+      )}
+
+      {/* Toplu alım şeridi */}
       <Box
-        my="lg"
+        my="md"
         className="km-bulk"
         style={{
           backgroundImage: bulkImage
-            ? `linear-gradient(90deg, rgba(23,97,44,.96) 0%, rgba(38,154,69,.88) 42%, rgba(47,181,82,0) 78%), url(${bulkImage})`
+            ? `linear-gradient(90deg, rgba(23,97,44,.97) 0%, rgba(31,127,57,.9) 45%, rgba(47,181,82,0) 82%), url(${bulkImage})`
             : undefined,
         }}
       >
-        <Group p={{ base: 24, sm: 40 }} mih={200} align="center">
+        <Group p={{ base: 22, sm: 40 }} mih={{ base: 180, sm: 220 }} align="center">
           <div style={{ maxWidth: 480 }}>
-            <span className="km-hero-pill">🚚 Esnafa özel</span>
-            <Title order={2} c="white" fz={{ base: 26, sm: 34 }} mt={10} lh={1.1}>
+            <span className="km-hero-pill">
+              <IconTruck size={14} /> Esnafa ve kalabalık sofralara
+            </span>
+            <Title order={2} c="white" fz={{ base: 24, sm: 34 }} mt={10} lh={1.1}>
               Kasa kasa al, araçla gelsin
             </Title>
-            <Text c="rgba(255,255,255,.9)" mt={6} fw={600}>
-              Toplu fiyat • {settings.carWeightThresholdKg ?? 25} kg ve üzeri araçla teslim
+            <Text c="rgba(255,255,255,.88)" mt={6} fw={600} fz={{ base: 'sm', sm: 'md' }}>
+              Toplu fiyat · {carKg} kg ve üzeri siparişler araçla teslim
             </Text>
             <Group mt="lg" gap="sm">
               <LinkButton href="/kategori/toplu-alim-kasa" size="md" variant="white" color="forest">
-                Kasa Ürünleri
+                Kasa ürünleri
               </LinkButton>
-              <LinkButton href="/toplu-siparis" size="md" color="tomato">
-                Teklif Al
+              <LinkButton href="/toplu-siparis" size="md" variant="outline" color="white" style={{ borderColor: 'rgba(255,255,255,.7)', color: '#fff' }}>
+                Teklif al
               </LinkButton>
             </Group>
           </div>
         </Group>
       </Box>
 
-      {discounted.length > 0 && (
-        <section className="km-section">
-          <SectionHeader title="İndirimde 🏷️" href="/kampanyalar" />
-          <ProductGrid products={discounted.map(toCard)} />
-        </section>
-      )}
+      <section className="km-section">
+        <SectionHeader title="Köşk Manav nasıl çalışır?" subtitle="Dört adımda manav kapında" />
+        <div className="km-steps">
+          {steps.map((s) => (
+            <div key={s.t} className="km-step">
+              <div className="km-step-icon">
+                <s.icon size={24} stroke={1.9} />
+              </div>
+              <b>{s.t}</b>
+              <span>{s.d}</span>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* Kampanya şeridi */}
-      <SimpleGrid cols={{ base: 1, sm: 1 + (settings.cartTierDiscounts?.length ?? 0) }} spacing="sm" my="lg">
-        <div className="km-deal" style={{ ['--c' as string]: '#2fb552' }}>
+      <div className="km-deals" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12, marginBottom: 16 }}>
+        <div className="km-deal" style={{ ['--c' as string]: '#1f7f39' }}>
           <span>🛵</span>
-          <b>{formatTL(settings.freeDeliveryThreshold ?? 750)} üzeri</b> ücretsiz teslimat
+          <div>
+            <b>{formatTL(freeAbove)} üzeri</b> teslimat ücretsiz
+          </div>
         </div>
         {(settings.cartTierDiscounts ?? []).map((t, i) => (
-          <div key={t.id ?? t.minTotal} className="km-deal" style={{ ['--c' as string]: i % 2 ? '#e0a800' : '#ff6200' }}>
+          <div key={t.id ?? t.minTotal} className="km-deal" style={{ ['--c' as string]: i % 2 ? '#c27c00' : '#e35400' }}>
             <span>🎁</span>
-            <b>{formatTL(t.minTotal)} üzeri</b> %{t.percent} indirim
+            <div>
+              <b>{formatTL(t.minTotal)} üzeri</b> sepette %{t.percent} indirim
+            </div>
           </div>
         ))}
-      </SimpleGrid>
+      </div>
     </div>
   )
 }

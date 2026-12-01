@@ -48,7 +48,7 @@ function lineSummary(line: CartItem) {
 }
 
 /** Ürün detay sayfası için büyük miktar kontrolü */
-export function QtyControl({ product, size = 'md' }: { product: ProductCardData; size?: 'sm' | 'md' | 'lg' }) {
+export function QtyControl({ product, size = 'md', compact = false }: { product: ProductCardData; size?: 'sm' | 'md' | 'lg'; compact?: boolean }) {
   const { line, addOne, increment } = useCartLine(product)
   const unit = UNITS[product.unit]
   if (!product.inStock) {
@@ -79,13 +79,15 @@ export function QtyControl({ product, size = 'md' }: { product: ProductCardData;
           <IconPlus size={16} />
         </ActionIcon>
       </Group>
-      <Text ta="center" fz="sm" mt={6} c="dimmed" aria-live="polite">
-        Sepette:{' '}
-        <Text span fw={800} c="forest.8">
-          {summary.total}
+      {!compact && (
+        <Text ta="center" fz="sm" mt={6} c="dimmed" aria-live="polite">
+          Sepette:{' '}
+          <Text span fw={800} c="forest.8">
+            {summary.total}
+          </Text>
+          {summary.bulkApplied && ' (toplu fiyat)'}
         </Text>
-        {summary.bulkApplied && ' (toplu fiyat)'}
-      </Text>
+      )}
     </div>
   )
 }
@@ -135,17 +137,17 @@ function CardUnitLine({ product }: { product: ProductCardData }) {
   )
 }
 
-export function ProductCard({ product }: { product: ProductCardData }) {
+export function ProductCard({ product, priority = false }: { product: ProductCardData; priority?: boolean }) {
   const discount = product.compareAtPrice ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0
   return (
-    <div className="km-pcard">
+    <div className="km-pcard" data-discount={discount > 0 || undefined}>
       <div className="km-pcard-img" style={{ ['--tile' as string]: product.categoryColor ?? '#edfaf0' }}>
-        <Link href={`/urun/${product.slug}`} aria-label={product.name}>
-          <ProductImage src={product.image} alt={product.name} emoji={product.emoji ?? '🥬'} emojiClassName="km-pcard-emoji" loading="lazy" />
+        <Link href={`/urun/${product.slug}`} aria-label={product.name} tabIndex={-1}>
+          <ProductImage src={product.image} alt={product.name} emoji={product.emoji ?? '🥬'} emojiClassName="km-pcard-emoji" loading={priority ? 'eager' : 'lazy'} />
         </Link>
         {discount > 0 && (
-          <Badge className="km-pcard-badge" color="tomato" radius="sm" size="md">
-            %{discount}
+          <Badge className="km-pcard-badge" color="tomato" radius="sm" size="sm">
+            %{discount} indirim
           </Badge>
         )}
         {!product.inStock && <div className="km-pcard-out">Tükendi</div>}
@@ -154,16 +156,14 @@ export function ProductCard({ product }: { product: ProductCardData }) {
       </div>
       <Link href={`/urun/${product.slug}`} className="km-pcard-body">
         <Group gap={6} align="baseline" wrap="nowrap">
-          <Text fw={900} fz={18} c="dark.9">
-            {formatTL(product.price)}
-          </Text>
+          <span className="km-price">{formatTL(product.price)}</span>
           {product.compareAtPrice && (
             <Text fz={12} c="dimmed" td="line-through">
               {formatTL(product.compareAtPrice)}
             </Text>
           )}
         </Group>
-        <Text fw={600} fz={14} lineClamp={2} c="dark.7" lh={1.3}>
+        <Text fw={600} fz={14} lineClamp={2} c="dark.8" lh={1.3}>
           {product.name}
         </Text>
         <CardUnitLine product={product} />

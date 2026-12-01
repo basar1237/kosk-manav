@@ -47,7 +47,7 @@ export function BannerSlide({ b, compact = false }: { b: BannerData; compact?: b
           </Badge>
         )}
         {!compact && <span className="km-hero-pill">⚡ Osmaniye Merkez’e hızlı teslimat</span>}
-        <Title order={compact ? 3 : 1} fz={compact ? { base: 20, sm: 23 } : { base: 32, sm: 52 }} lh={1.05} c={color} style={{ textShadow: '0 2px 12px rgba(0,0,0,.18)' }}>
+        <Title order={compact ? 3 : 2} fz={compact ? { base: 20, sm: 23 } : { base: 32, sm: 52 }} lh={1.05} c={color} style={{ textShadow: '0 2px 12px rgba(0,0,0,.18)' }}>
           {b.title}
         </Title>
         {b.subtitle && (

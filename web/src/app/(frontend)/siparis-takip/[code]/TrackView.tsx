@@ -1,6 +1,6 @@
 'use client'
 
-import { Alert, Badge, Button, Collapse, Grid, Group, Loader, Paper, Rating, Select, Stack, Stepper, Text, TextInput, Textarea, Title } from '@mantine/core'
+import { Alert, Badge, Button, Collapse, Grid, Group, Loader, Paper, Rating, Select, Stack, Text, TextInput, Textarea, Title } from '@mantine/core'
 import { IconCircleCheck, IconPhone } from '@tabler/icons-react'
 import { useCallback, useEffect, useState } from 'react'
 
@@ -203,6 +203,25 @@ export function TrackView({ code, isNew }: { code: string; isNew: boolean }) {
   const eta = new Date(new Date(data.createdAt).getTime() + data.estimatedMinutes * 60000)
   const scheduled = data.deliveryType === 'scheduled' && data.slotLabel
   const finalDiffers = data.finalTotal != null && data.finalTotal !== data.total
+  const done = data.status === 'delivered'
+  const cancelled = data.status === 'cancelled'
+  const vehicleEmoji = data.deliveryVehicle === 'car' ? '🚚' : '🛵'
+  const headline: Record<OrderStatus, string> = {
+    pending: 'Siparişin alındı',
+    confirmed: 'Siparişin onaylandı',
+    preparing: 'Siparişin hazırlanıyor',
+    on_the_way: 'Kuryen yolda',
+    delivered: 'Teslim edildi, afiyet olsun!',
+    cancelled: 'Sipariş iptal edildi',
+  }
+  const subline: Record<OrderStatus, string> = {
+    pending: 'Dükkân siparişini birazdan onaylayacak.',
+    confirmed: 'Ürünlerin tezgâhtan seçilmeye başlanacak.',
+    preparing: 'En tazelerini seçip tartıyoruz.',
+    on_the_way: `${vehicleEmoji} Kuryen ${data.neighborhood} adresine doğru geliyor.`,
+    delivered: data.deliveredAt ? `${time(data.deliveredAt)} itibarıyla teslim edildi.` : 'Siparişin teslim edildi.',
+    cancelled: 'Bir sorun olduğunu düşünüyorsan bizi arayabilirsin.',
+  }
 
   return (
     <Stack gap="lg">
@@ -212,97 +231,159 @@ export function TrackView({ code, isNew }: { code: string; isNew: boolean }) {
         </Alert>
       )}
 
-      <Group justify="space-between" align="flex-end">
-        <div>
-          <Text c="dimmed" fz="sm">
-            Sipariş {data.orderNumber}
-          </Text>
-          <Title order={1} fz={{ base: 26, sm: 34 }} c="forest.8">
-            {ORDER_STATUSES[data.status]}
-          </Title>
-        </div>
-        {data.status !== 'delivered' && data.status !== 'cancelled' && (
-          <Badge size="xl" variant="light" color="forest" radius="md">
-            {scheduled ? `${slotDay(data.slotDate)} ${data.slotLabel!.replace('-', '–')}` : `Tahmini ${time(eta.toISOString())}`}
-          </Badge>
+      <div className="km-track-hero" data-state={done ? 'delivered' : cancelled ? 'cancelled' : 'active'}>
+        <Group justify="space-between" align="flex-start" wrap="nowrap" gap="md">
+          <div style={{ minWidth: 0 }}>
+            <Text fz="sm" fw={600} c="rgba(255,255,255,.8)">
+              Sipariş {data.orderNumber}
+            </Text>
+            <Title order={1} fz={{ base: 25, sm: 34 }} c="white" lh={1.15} mt={4}>
+              {headline[data.status]}
+            </Title>
+            <Text c="rgba(255,255,255,.88)" mt={6} fz={{ base: 'sm', sm: 'md' }}>
+              {subline[data.status]}
+            </Text>
+          </div>
+          {!done && !cancelled && (
+            <div className="km-track-eta">
+              <small>{scheduled ? slotDay(data.slotDate) : 'Tahmini varış'}</small>
+              <b>{scheduled ? data.slotLabel!.replace('-', '–') : time(eta.toISOString())}</b>
+            </div>
+          )}
+        </Group>
+        {!cancelled && (
+          <div className="km-track-steps" aria-label="Sipariş durumu">
+            {ORDER_FLOW.map((s, i) => {
+              const isDone = done || i < active
+              const isCurrent = !done && i === active
+              return (
+                <div key={s} className="km-track-step" data-done={isDone || isCurrent || undefined} data-current={isCurrent || undefined}>
+                  <i />
+                  <span>
+                    {ORDER_STATUSES[s]}
+                    {at(s) && <em> · {time(at(s))}</em>}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
         )}
-      </Group>
+      </div>
 
       <Grid gutter="lg">
-        <Grid.Col span={{ base: 12, md: 5 }}>
-          <Paper p="lg" withBorder>
-            {data.status === 'cancelled' ? (
-              <Text c="red" fw={700}>
-                Bu sipariş iptal edildi.
-              </Text>
+        <Grid.Col span={{ base: 12, md: 7 }} order={{ base: 1, md: 2 }}>
+          <Stack gap="md">
+            {data.courier ? (
+              <div className="km-panel" style={{ padding: 14 }}>
+                <div className="km-courier">
+                  <div className="km-courier-avatar">{data.courier.vehicle === 'car' ? '🚚' : '🛵'}</div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <Text fz="xs" c="dimmed">
+                      Kuryen
+                    </Text>
+                    <Text fw={800}>{data.courier.name}</Text>
+                    {!data.courier.location && data.status === 'on_the_way' && (
+                      <Text fz="xs" c="dimmed">
+                        Konum birazdan görünecek…
+                      </Text>
+                    )}
+                  </div>
+                  {data.courier.phone && (
+                    <Button component="a" href={`tel:${data.courier.phone}`} leftSection={<IconPhone size={16} />} variant="light" radius="xl">
+                      Ara
+                    </Button>
+                  )}
+                </div>
+              </div>
             ) : (
-              <Stepper active={data.status === 'delivered' ? ORDER_FLOW.length : active} orientation="vertical" color="forest" size="sm">
-                {ORDER_FLOW.map((s) => (
-                  <Stepper.Step key={s} label={ORDER_STATUSES[s]} description={time(at(s))} />
-                ))}
-              </Stepper>
+              !done &&
+              !cancelled && (
+                <div className="km-panel" style={{ padding: 14 }}>
+                  <div className="km-courier">
+                    <div className="km-courier-avatar">🧺</div>
+                    <Text fz="sm" c="dark.6">
+                      Siparişin hazırlanınca kurye atanacak; konumunu burada canlı göreceksin.
+                    </Text>
+                  </div>
+                </div>
+              )
             )}
-          </Paper>
-          <Paper p="lg" withBorder mt="md">
-            <Stack gap={6} fz="sm">
-              <Group justify="space-between">
-                <Text c="dimmed">{data.hasWeighed && !finalDiffers ? 'Tahmini tutar' : 'Tutar'}</Text>
-                {finalDiffers ? (
-                  <Group gap={6}>
-                    <Text td="line-through" c="dimmed" fz="sm">
-                      {formatTL(data.total)}
-                    </Text>
-                    <Text fw={800} c="forest.8">
-                      {formatTL(data.finalTotal!)}
-                    </Text>
-                  </Group>
-                ) : (
-                  <Text fw={800}>{formatTL(data.total)}</Text>
-                )}
-              </Group>
-              <Group justify="space-between">
-                <Text c="dimmed">Ödeme</Text>
-                <Text fw={600}>{PAYMENT_METHODS[data.paymentMethod]}</Text>
-              </Group>
-              <Group justify="space-between">
-                <Text c="dimmed">Teslimat</Text>
-                <Text fw={600}>
-                  {DELIVERY_VEHICLES[data.deliveryVehicle]} • {data.neighborhood}
-                </Text>
-              </Group>
-            </Stack>
-          </Paper>
-          {data.status === 'delivered' && (
-            <Stack mt="md">
-              <RateBox code={data.trackingCode} rated={data.rated} initialRating={data.rating} />
-            </Stack>
-          )}
+            <MapView points={points} courierEmoji={vehicleEmoji} />
+          </Stack>
         </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 7 }}>
-          <MapView points={points} courierEmoji={data.courier?.vehicle === 'car' ? '🚚' : '🛵'} />
-          {data.courier ? (
-            <Paper p="md" withBorder mt="md">
-              <Group justify="space-between">
-                <Text fw={700}>
-                  {data.courier.vehicle === 'car' ? '🚚' : '🛵'} Kuryen: {data.courier.name}
-                </Text>
-                {data.courier.phone && (
-                  <Button component="a" href={`tel:${data.courier.phone}`} size="xs" leftSection={<IconPhone size={14} />} variant="light">
-                    Ara
-                  </Button>
-                )}
-              </Group>
-              {!data.courier.location && data.status === 'on_the_way' && (
-                <Text fz="xs" c="dimmed" mt={4}>
-                  Kurye konumu birazdan görünecek…
+        <Grid.Col span={{ base: 12, md: 5 }} order={{ base: 2, md: 1 }}>
+          <Stack gap="md">
+            {done && <RateBox code={data.trackingCode} rated={data.rated} initialRating={data.rating} />}
+            <div className="km-panel" style={{ padding: 18 }}>
+              <Text fw={800} mb="sm">
+                Sipariş bilgileri
+              </Text>
+              <Stack gap={10}>
+                <Group justify="space-between">
+                  <Text c="dimmed" fz="sm">
+                    {data.hasWeighed && !finalDiffers ? 'Tahmini tutar' : 'Tutar'}
+                  </Text>
+                  {finalDiffers ? (
+                    <Group gap={6}>
+                      <Text td="line-through" c="dimmed" fz="sm">
+                        {formatTL(data.total)}
+                      </Text>
+                      <Text fw={800} c="forest.8">
+                        {formatTL(data.finalTotal!)}
+                      </Text>
+                    </Group>
+                  ) : (
+                    <Text fw={800}>{formatTL(data.total)}</Text>
+                  )}
+                </Group>
+                <Group justify="space-between">
+                  <Text c="dimmed" fz="sm">
+                    Ürün
+                  </Text>
+                  <Text fw={600} fz="sm">
+                    {data.itemCount} çeşit
+                  </Text>
+                </Group>
+                <Group justify="space-between">
+                  <Text c="dimmed" fz="sm">
+                    Ödeme
+                  </Text>
+                  <Text fw={600} fz="sm">
+                    {PAYMENT_METHODS[data.paymentMethod]}
+                  </Text>
+                </Group>
+                <Group justify="space-between">
+                  <Text c="dimmed" fz="sm">
+                    Teslimat
+                  </Text>
+                  <Text fw={600} fz="sm">
+                    {DELIVERY_VEHICLES[data.deliveryVehicle]} · {data.neighborhood}
+                  </Text>
+                </Group>
+                <Group justify="space-between">
+                  <Text c="dimmed" fz="sm">
+                    Takip kodu
+                  </Text>
+                  <Badge variant="light" color="gray" radius="sm" size="lg" style={{ fontFamily: 'monospace' }}>
+                    {data.trackingCode}
+                  </Badge>
+                </Group>
+              </Stack>
+              {data.hasWeighed && !done && (
+                <Text fz="xs" c="dimmed" mt="sm">
+                  Tartılı ürünlerde kesin tutar teslimatta belli olur.
                 </Text>
               )}
-            </Paper>
-          ) : (
-            <Text fz="sm" c="dimmed" mt="sm" ta="center">
-              Siparişin hazırlanınca kurye atanacak ve konumu burada görünecek.
-            </Text>
-          )}
+            </div>
+            <Group gap="xs" grow>
+              <LinkButton href="/" variant="default">
+                Alışverişe dön
+              </LinkButton>
+              <LinkButton href="/iletisim" variant="light">
+                Yardım
+              </LinkButton>
+            </Group>
+          </Stack>
         </Grid.Col>
       </Grid>
     </Stack>

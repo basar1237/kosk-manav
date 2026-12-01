@@ -59,6 +59,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Header />
           <main style={{ minHeight: '60vh' }}>{children}</main>
           <Footer />
+          {/* Mobil alt menü sayfa sonunu örtmesin */}
+          <div className="km-bottom-space" aria-hidden />
           <CookieConsent />
         </Providers>
         <StoreJsonLd />
