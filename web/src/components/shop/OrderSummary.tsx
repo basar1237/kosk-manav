@@ -16,7 +16,7 @@ export function OrderSummary({ quote, children, freeThreshold }: { quote: Quote;
   void freeThreshold
   const hasWeighed = quote.lines.some(isWeighedLine)
   return (
-    <Paper p="lg" withBorder style={{ position: 'sticky', top: 150 }} shadow="sm">
+    <Paper p="lg" withBorder className="km-panel" style={{ position: 'sticky', top: 176 }}>
       <Stack gap="sm">
         <Text fw={900} fz="lg" c="forest.8">
           Sipariş Özeti

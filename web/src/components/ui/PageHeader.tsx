@@ -21,10 +21,11 @@ export function PageHeader({
   return (
     <div className="km-container" style={{ paddingTop: 16 }}>
       <Box
-        py={{ base: 28, sm: 44 }}
-        px={{ base: 20, sm: 40 }}
+        py={{ base: 22, sm: 36 }}
+        px={{ base: 18, sm: 36 }}
         style={{
-          borderRadius: 28,
+          borderRadius: 24,
+          border: '1px solid var(--km-border)',
           overflow: 'hidden',
           background: `linear-gradient(90deg, rgba(237,250,240,.98) 0%, rgba(237,250,240,.93) 38%, rgba(237,250,240,.35) 70%, rgba(237,250,240,0) 100%), url("${src}") right center / cover`,
         }}
@@ -45,11 +46,11 @@ export function PageHeader({
             ),
           )}
         </Breadcrumbs>
-        <Title order={1} fz={{ base: 26, sm: 38 }} c="forest.8" maw={620}>
+        <Title order={1} fz={{ base: 24, sm: 34 }} c="dark.9" maw={620} style={{ letterSpacing: -0.5 }}>
           {title}
         </Title>
         {subtitle && (
-          <Text c="dark.5" mt={4} maw={520}>
+          <Text c="dark.5" mt={4} maw={520} fz={{ base: 'sm', sm: 'md' }}>
             {subtitle}
           </Text>
         )}
