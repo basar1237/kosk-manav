@@ -242,7 +242,9 @@ export function CheckoutForm({ neighborhoods, acceptingOrders }: { neighborhoods
   const isCash = form.values.paymentMethod === 'cash'
 
   return (
-    <form onSubmit={submit}>
+    // noValidate: tarayıcının kendi "Lütfen bu alanı doldurun" balonu yapışık başlığın altında kalıyordu;
+    // doğrulamayı Mantine yapar (alanın altında açıklamalı hata + ilk hatalı alana kaydırma)
+    <form onSubmit={submit} noValidate>
       <Grid gutter="xl">
         <Grid.Col span={{ base: 12, md: 8 }}>
           <Stack gap="lg">
